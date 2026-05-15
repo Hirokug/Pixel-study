@@ -1,0 +1,2757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Pixel Study Space</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  /* ── Dark-Purple Theme ── */
+  --bg:        #07050f;
+  --bg2:       #0d0920;
+  --bg3:       #110d2a;
+  --card:      rgba(14,9,32,0.95);
+  --card2:     rgba(20,12,45,0.92);
+  --border:    rgba(110,30,210,0.38);
+  --border2:   rgba(160,80,255,0.55);
+  --purple:    #6a1fd4;
+  --purple2:   #a855f7;
+  --purple3:   #c084fc;
+  --pink:      #e040a0;
+  --cyan:      #00cfee;
+  --gold:      #f0c040;
+  --green:     #22ff88;
+  --orange:    #ff8c00;
+  --focus-col: #e040a0;
+  --break-col: #00cfee;
+  --text:      #ddd0ff;
+  --muted:     #6b5a8a;
+  --accent:    #a855f7;
+  --glow-p:    0 0 14px rgba(110,30,210,0.7), 0 0 32px rgba(110,30,210,0.35);
+  --glow-pk:   0 0 12px rgba(224,64,160,0.65), 0 0 28px rgba(224,64,160,0.3);
+  --glow-cy:   0 0 12px rgba(0,207,238,0.65),  0 0 28px rgba(0,207,238,0.3);
+  --glow-go:   0 0 12px rgba(240,192,64,0.65), 0 0 28px rgba(240,192,64,0.3);
+  --glow-gr:   0 0 12px rgba(34,255,136,0.65), 0 0 28px rgba(34,255,136,0.3);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Silkscreen', monospace;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ── PIXEL BACKGROUND ── */
+#pixel-bg {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+}
+#pixel-bg::after {
+  content:''; position:absolute; inset:0;
+  background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.08) 2px,rgba(0,0,0,0.08) 4px);
+  pointer-events:none; z-index:10;
+}
+.star { position:absolute; background:white; animation:starTwinkle ease-in-out infinite; }
+@keyframes starTwinkle { 0%,100%{opacity:.2;transform:scale(1)} 50%{opacity:1;transform:scale(1.4)} }
+.px-cloud { position:absolute; animation:cloudDrift linear infinite; image-rendering:pixelated; }
+@keyframes cloudDrift { from{transform:translateX(-300px)} to{transform:translateX(calc(100vw + 300px))} }
+.px-blob { position:absolute; border-radius:0; animation:blobFloat ease-in-out infinite; image-rendering:pixelated; }
+@keyframes blobFloat { 0%,100%{transform:translateY(0);opacity:.4} 50%{transform:translateY(-18px);opacity:.7} }
+.grid-line-h,.grid-line-v { position:absolute; background:rgba(138,43,226,0.06); }
+.grid-line-h { height:1px; width:100%; }
+.grid-line-v { width:1px; height:100%; }
+
+/* ── SPRITES ── */
+.sprite-wrap { position:fixed; z-index:1; pointer-events:none; image-rendering:pixelated; }
+.ghost-wrap { bottom:12%; left:-120px; animation:ghostWalk 40s linear infinite; }
+@keyframes ghostWalk {
+  0%{left:-120px} 48%{left:calc(100vw + 120px);opacity:1}
+  48.1%{left:calc(100vw + 120px);transform:scaleX(-1);opacity:0} 48.5%{opacity:0}
+  49%{left:-120px;transform:scaleX(-1);opacity:0} 50%{opacity:1}
+  98%{left:calc(100vw + 120px);transform:scaleX(-1);opacity:1}
+  98.1%{transform:scaleX(1);left:-120px} 100%{left:-120px}
+}
+.bat-wrap { top:8%; right:-80px; animation:batFly 25s linear infinite; }
+@keyframes batFly { 0%{right:-80px} 100%{right:calc(100vw + 80px)} }
+.wizard-wrap { bottom:5%; right:-100px; animation:wizardWalk 55s linear infinite 15s; }
+@keyframes wizardWalk {
+  0%{right:-100px;transform:scaleX(-1)} 48%{right:calc(100vw + 100px);transform:scaleX(-1)}
+  48.1%{right:calc(100vw + 100px);transform:scaleX(1)} 96%{right:-100px;transform:scaleX(1)}
+  96.1%{transform:scaleX(-1)} 100%{right:-100px;transform:scaleX(-1)}
+}
+
+/* ══════════════════════════════════════════════
+   SHARED PIXEL CLIP + BTN UTILS
+══════════════════════════════════════════════ */
+.px-clip8 { clip-path:polygon(0 8px,8px 8px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px)); }
+.px-clip4 { clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px)); }
+
+.btn-main {
+  width:100%; padding:12px;
+  background:var(--purple); border:2px solid var(--purple2);
+  color:white; font-size:.65rem; font-family:'Press Start 2P',monospace;
+  cursor:pointer; transition:.15s; letter-spacing:.05em;
+  clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+  text-shadow:0 0 8px rgba(255,255,255,0.5);
+}
+.btn-main:hover { background:var(--purple2); box-shadow:var(--glow-p); transform:translateY(-1px); }
+
+.guest-input {
+  width:100%; padding:10px 14px;
+  background:rgba(0,0,0,0.4); border:2px solid var(--border);
+  color:var(--text); font-size:1rem; font-family:'VT323',monospace;
+  letter-spacing:.05em; outline:none; transition:border .2s,box-shadow .2s; margin-bottom:10px;
+  clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+}
+.guest-input:focus { border-color:var(--purple2); box-shadow:var(--glow-p); }
+.guest-input::placeholder { color:var(--muted); }
+
+/* ══════════════════════════════════════════════
+   LOGIN OVERLAY  (wraps all login sub-screens)
+══════════════════════════════════════════════ */
+#login-overlay {
+  position:fixed; inset:0; z-index:200;
+  display:flex; align-items:center; justify-content:center;
+  overflow-y:auto; padding:20px 0;
+}
+#login-overlay.hidden { display:none; }
+
+/* Animated scanline layer */
+#login-overlay::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.12) 3px,rgba(0,0,0,0.12) 4px);
+  animation:scanMove 8s linear infinite;
+}
+@keyframes scanMove { from{background-position:0 0} to{background-position:0 400px} }
+
+/* Floating particles canvas */
+#login-particles { position:fixed; inset:0; pointer-events:none; z-index:0; }
+
+/* ── Shared panel shell ── */
+.lp-panel {
+  position:relative; z-index:2;
+  background:var(--card); border:2px solid var(--border2);
+  box-shadow:var(--glow-p), inset 0 0 60px rgba(138,43,226,0.06);
+  clip-path:polygon(0 8px,8px 8px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px));
+  width:90%; max-width:440px;
+  animation:panelIn .35s cubic-bezier(.22,1,.36,1);
+}
+.lp-panel::before {
+  content:''; position:absolute; inset:4px; pointer-events:none;
+  border:1px solid rgba(186,104,255,0.2);
+  clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px));
+}
+@keyframes panelIn { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+/* hide/show sub-screens */
+.lp-screen { display:none; flex-direction:column; align-items:center; padding:36px 28px 32px; width:100%; }
+.lp-screen.active { display:flex; }
+
+/* ── Main login screen ── */
+#ls-main { gap:0; }
+
+.ls-title-wrap { text-align:center; margin-bottom:24px; }
+.ls-os-badge {
+  font-family:'VT323',monospace; font-size:1rem; letter-spacing:.2em;
+  color:var(--cyan); border:1px solid rgba(0,207,238,0.3);
+  padding:3px 12px; margin-bottom:12px; display:inline-block;
+  background:rgba(0,207,238,0.06);
+  clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+}
+.ls-main-title {
+  font-family:'Press Start 2P',monospace; font-size:1.05rem;
+  color:var(--purple2); text-shadow:var(--glow-p);
+  line-height:1.8; letter-spacing:.06em;
+  animation:titlePulse 3s ease-in-out infinite;
+}
+@keyframes titlePulse {
+  0%,100%{text-shadow:var(--glow-p)} 50%{text-shadow:0 0 20px rgba(168,85,247,0.9),0 0 50px rgba(168,85,247,0.5)}
+}
+.ls-sub { font-family:'VT323',monospace; font-size:1.1rem; color:var(--muted); letter-spacing:.08em; margin-top:6px; }
+
+/* Central sprite anim */
+.ls-sprite-ring {
+  position:relative; width:88px; height:88px; margin:0 auto 20px;
+  display:flex; align-items:center; justify-content:center;
+}
+.ls-sprite-ring::before {
+  content:''; position:absolute; inset:0; border-radius:50%;
+  border:2px solid rgba(168,85,247,0.4);
+  animation:ringRotate 4s linear infinite;
+}
+.ls-sprite-ring::after {
+  content:''; position:absolute; inset:6px; border-radius:50%;
+  border:1px dashed rgba(0,207,238,0.3);
+  animation:ringRotate 6s linear infinite reverse;
+}
+@keyframes ringRotate { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+.ls-sprite { image-rendering:pixelated; animation:charBob 2s ease-in-out infinite; }
+
+/* Divider */
+.ls-divider {
+  width:100%; height:1px; margin:20px 0;
+  background:linear-gradient(90deg,transparent,var(--border2),transparent);
+}
+
+/* Main action buttons */
+.ls-btn-group { display:flex; flex-direction:column; gap:10px; width:100%; margin-bottom:16px; }
+.ls-btn {
+  padding:14px 18px;
+  background:rgba(14,9,32,0.9); border:2px solid var(--border);
+  color:var(--text); font-family:'Press Start 2P',monospace; font-size:.6rem;
+  cursor:pointer; transition:.15s; letter-spacing:.06em; text-align:left;
+  display:flex; align-items:center; gap:12px;
+  clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+}
+.ls-btn:hover { border-color:var(--purple2); background:rgba(106,31,212,0.2); transform:translateX(4px); }
+.ls-btn.cyan { border-color:rgba(0,207,238,0.4); }
+.ls-btn.cyan:hover { border-color:var(--cyan); background:rgba(0,207,238,0.1); }
+.ls-btn-icon { font-size:1.3rem; width:24px; text-align:center; }
+.ls-btn-text { flex:1; }
+.ls-btn-sub { font-family:'VT323',monospace; font-size:.85rem; color:var(--muted); display:block; margin-top:3px; font-weight:normal; letter-spacing:.04em; }
+.ls-btn-arrow { color:var(--muted); font-size:.7rem; }
+
+/* Save info panel */
+.ls-save-info {
+  width:100%; background:rgba(0,0,0,0.3); border:1px solid var(--border);
+  padding:12px 14px;
+  clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+}
+.ls-save-title { font-family:'Press Start 2P',monospace; font-size:.42rem; color:var(--muted); letter-spacing:.06em; margin-bottom:8px; }
+.ls-save-row { display:flex; align-items:flex-start; gap:8px; margin-bottom:6px; }
+.ls-save-row:last-child { margin-bottom:0; }
+.ls-save-row-icon { font-size:1rem; }
+.ls-save-row-text { font-family:'VT323',monospace; font-size:.9rem; color:var(--muted); line-height:1.4; }
+.ls-save-row-text strong { color:var(--purple3); }
+.ls-example { font-family:'VT323',monospace; font-size:.8rem; color:rgba(168,85,247,0.5); margin-top:6px; letter-spacing:.04em; }
+
+/* Blinking cursor text */
+.blink { animation:blink .8s step-end infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ── LOAD screen ── */
+#ls-load { gap:16px; }
+.lp-screen-title {
+  font-family:'Press Start 2P',monospace; font-size:.65rem;
+  color:var(--purple2); text-shadow:var(--glow-p); letter-spacing:.06em;
+  text-align:center; margin-bottom:4px;
+}
+.lp-screen-sub { font-family:'VT323',monospace; font-size:1rem; color:var(--muted); text-align:center; }
+
+.load-drop-zone {
+  width:100%; border:2px dashed rgba(0,207,238,0.4);
+  background:rgba(0,207,238,0.04);
+  padding:32px 16px; text-align:center; cursor:pointer; transition:.2s;
+  clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px));
+}
+.load-drop-zone:hover { border-color:var(--cyan); background:rgba(0,207,238,0.08); }
+.load-drop-zone.dragover { border-color:var(--cyan); background:rgba(0,207,238,0.15); transform:scale(1.01); }
+.load-icon { font-size:2.5rem; display:block; margin-bottom:10px; }
+.load-label { font-family:'Press Start 2P',monospace; font-size:.55rem; color:var(--cyan); letter-spacing:.06em; }
+.load-sub { font-family:'VT323',monospace; font-size:.95rem; color:var(--muted); margin-top:6px; }
+
+.load-status {
+  font-family:'VT323',monospace; font-size:1rem; color:var(--green);
+  min-height:22px; text-align:center; letter-spacing:.04em;
+}
+
+.ls-back-btn {
+  background:none; border:1px solid var(--border); padding:8px 16px;
+  font-family:'Press Start 2P',monospace; font-size:.45rem; color:var(--muted);
+  cursor:pointer; transition:.2s; letter-spacing:.04em;
+  clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+}
+.ls-back-btn:hover { color:var(--pink); border-color:var(--pink); }
+
+/* ── CHARACTER CREATION screen ── */
+#ls-create { gap:14px; max-width:500px; }
+
+.cc-step-indicator {
+  display:flex; gap:6px; align-items:center; margin-bottom:4px;
+}
+.cc-step {
+  width:8px; height:8px; background:var(--border); transition:.3s;
+  clip-path:polygon(0 2px,2px 2px,2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px));
+}
+.cc-step.done { background:var(--green); }
+.cc-step.active { background:var(--purple2); box-shadow:0 0 8px rgba(168,85,247,.6); animation:stepPulse 1s ease-in-out infinite; }
+@keyframes stepPulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+.cc-step-label { font-family:'VT323',monospace; font-size:.9rem; color:var(--muted); margin-left:4px; letter-spacing:.06em; }
+
+.cc-section-label {
+  font-family:'Press Start 2P',monospace; font-size:.5rem; color:var(--purple3);
+  letter-spacing:.08em; align-self:flex-start; margin-top:4px;
+}
+
+/* Name input */
+.cc-name-input {
+  width:100%; padding:12px 16px;
+  background:rgba(0,0,0,0.5); border:2px solid var(--border);
+  color:var(--text); font-size:1.1rem; font-family:'VT323',monospace;
+  letter-spacing:.08em; outline:none; transition:.2s; text-align:center;
+  clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+}
+.cc-name-input:focus { border-color:var(--purple2); box-shadow:var(--glow-p); }
+.cc-name-input::placeholder { color:var(--muted); }
+
+/* Grid selectors (class / avatar / companion) */
+.cc-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; width:100%; }
+.cc-grid-4 { grid-template-columns:repeat(4,1fr); }
+
+.cc-option {
+  background:rgba(0,0,0,0.4); border:2px solid var(--border);
+  padding:10px 8px; text-align:center; cursor:pointer; transition:.15s;
+  clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+  position:relative;
+}
+.cc-option:hover { border-color:var(--purple2); background:rgba(106,31,212,0.15); transform:translateY(-2px); }
+.cc-option.selected { border-color:var(--purple2); background:rgba(106,31,212,0.25); box-shadow:var(--glow-p); }
+.cc-option.selected::after { content:'✓'; position:absolute; top:4px; right:6px; font-size:.6rem; color:var(--green); font-family:'Press Start 2P',monospace; }
+
+.cc-opt-sprite { image-rendering:pixelated; margin:0 auto 6px; display:block; }
+.cc-opt-name { font-family:'Press Start 2P',monospace; font-size:.42rem; color:var(--text); letter-spacing:.04em; line-height:1.6; }
+.cc-opt-sub { font-family:'VT323',monospace; font-size:.82rem; color:var(--muted); margin-top:2px; }
+
+/* Class option colors */
+.cc-option[data-class="bio"] .cc-opt-name { color:var(--green); }
+.cc-option[data-class="physics"] .cc-opt-name { color:var(--cyan); }
+.cc-option[data-class="memory"] .cc-opt-name { color:var(--purple3); }
+.cc-option[data-class="med"] .cc-opt-name { color:var(--gold); }
+
+/* Confirm button row */
+.cc-btn-row { display:flex; gap:8px; width:100%; }
+.cc-btn-row .btn-main { flex:1; }
+
+/* ── BOOT SEQUENCE screen ── */
+#ls-boot { gap:0; min-height:320px; justify-content:center; }
+.boot-lines { width:100%; font-family:'VT323',monospace; font-size:1.05rem; color:var(--green); letter-spacing:.06em; padding:20px; }
+.boot-line { opacity:0; transform:translateX(-8px); transition:opacity .3s,transform .3s; margin-bottom:6px; white-space:nowrap; overflow:hidden; }
+.boot-line.show { opacity:1; transform:translateX(0); }
+.boot-line.ok::after { content:'  [ OK ]'; color:var(--purple3); }
+.boot-line.warn::after { content:'  [ !! ]'; color:var(--gold); }
+.boot-welcome {
+  font-family:'Press Start 2P',monospace; font-size:.85rem;
+  color:var(--cyan); text-shadow:var(--glow-cy); text-align:center;
+  margin-top:20px; opacity:0; transition:opacity .6s;
+  letter-spacing:.1em; line-height:1.8;
+}
+.boot-welcome.show { opacity:1; }
+
+/* ── LOGIN legacy sprite ── */
+.login-sprite { display:block; margin:0 auto 18px; image-rendering:pixelated; }
+.login-title { font-family:'Press Start 2P',monospace; font-size:1rem; color:var(--purple2); text-shadow:var(--glow-p); margin-bottom:6px; line-height:1.6; }
+.login-sub { font-family:'VT323',monospace; font-size:1.1rem; color:var(--muted); margin-bottom:28px; letter-spacing:.05em; }
+.login-card { display:none; } /* old card replaced */
+
+/* ── APP LAYOUT ── */
+#app { display:none; position:relative; z-index:2; }
+#app.visible { display:block; }
+.topbar {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  padding:0 20px; height:48px;
+  display:flex; align-items:center; justify-content:space-between;
+  background:rgba(13,10,26,0.92); backdrop-filter:blur(12px);
+  border-bottom:2px solid var(--border);
+  box-shadow:0 2px 20px rgba(138,43,226,0.2);
+}
+.topbar::after {
+  content:''; position:absolute; bottom:-2px; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,transparent,var(--purple2),transparent);
+}
+.topbar-logo { font-family:'Press Start 2P',monospace; font-size:.6rem; color:var(--purple2); text-shadow:var(--glow-p); letter-spacing:.04em; }
+.topbar-user { display:flex; align-items:center; gap:8px; font-size:.55rem; font-family:'Press Start 2P',monospace; color:var(--muted); }
+.topbar-avatar-placeholder {
+  width:28px; height:28px; background:var(--purple); color:white;
+  font-family:'Press Start 2P',monospace; font-size:.6rem;
+  display:flex; align-items:center; justify-content:center;
+  border:2px solid var(--border2); box-shadow:var(--glow-p);
+  clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+}
+.topbar-avatar { width:28px; height:28px; object-fit:cover; border:2px solid var(--border2); clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px)); }
+.logout-btn {
+  background:none; border:1px solid var(--border); padding:4px 8px;
+  font-size:.45rem; font-family:'Press Start 2P',monospace; color:var(--muted);
+  cursor:pointer; transition:.2s;
+  clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+}
+.logout-btn:hover { color:var(--pink); border-color:var(--pink); }
+
+.main-wrap {
+  max-width:900px; margin:0 auto;
+  padding:60px 16px 40px;
+  display:flex; flex-direction:column; gap:20px;
+}
+
+/* ── PIXEL CARD ── */
+.px-card {
+  background:var(--card); border:2px solid var(--border);
+  position:relative;
+  box-shadow:var(--glow-p), inset 0 0 40px rgba(138,43,226,0.04);
+  clip-path:polygon(0 8px,8px 8px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px));
+}
+.px-card::before {
+  content:''; position:absolute; inset:4px;
+  border:1px solid rgba(186,104,255,0.15); pointer-events:none;
+  clip-path:polygon(0 5px,5px 5px,5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px));
+}
+.card-title {
+  font-family:'Press Start 2P',monospace; font-size:.6rem; color:var(--purple2);
+  text-shadow:var(--glow-p); letter-spacing:.06em; margin-bottom:16px;
+  display:flex; align-items:center; gap:8px;
+}
+.card-title-icon { font-size:.9rem; filter:drop-shadow(0 0 4px currentColor); }
+
+/* ══════════════════════════════════════════════
+   RPG CHARACTER CARD
+══════════════════════════════════════════════ */
+.rpg-card { padding:24px 24px 22px; }
+
+.rpg-inner {
+  display:grid;
+  grid-template-columns: auto 1fr;
+  gap:20px 24px;
+  align-items:start;
+}
+@media (max-width:520px) {
+  .rpg-inner { grid-template-columns:1fr; }
+}
+
+/* Character sprite area */
+.char-sprite-col {
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+}
+
+/* Pixel character canvas (drawn by JS) */
+#char-canvas {
+  image-rendering:pixelated;
+  display:block;
+  border:2px solid var(--border);
+  background:rgba(0,0,0,0.5);
+  box-shadow:var(--glow-p);
+  clip-path:polygon(0 5px,5px 5px,5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px));
+  animation:charBob 2s ease-in-out infinite;
+}
+@keyframes charBob {
+  0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)}
+}
+
+/* Level badge */
+.level-badge {
+  font-family:'Press Start 2P',monospace;
+  font-size:.7rem;
+  background:linear-gradient(135deg,#1a0d3a,#2a1060);
+  border:2px solid var(--gold);
+  color:var(--gold); text-shadow:var(--glow-go);
+  padding:5px 14px;
+  box-shadow:var(--glow-go);
+  clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+  letter-spacing:.06em;
+  animation:levelGlow 2s ease-in-out infinite;
+}
+@keyframes levelGlow {
+  0%,100%{box-shadow:var(--glow-go)} 50%{box-shadow:0 0 20px rgba(255,215,0,0.8),0 0 40px rgba(255,215,0,0.4)}
+}
+
+.char-class-name {
+  font-family:'VT323',monospace; font-size:1rem;
+  color:var(--purple3); letter-spacing:.1em;
+  text-align:center; text-transform:uppercase;
+}
+
+/* Right side: stats */
+.rpg-stats-col { display:flex; flex-direction:column; gap:12px; }
+
+/* Hero name + title row */
+.rpg-name-row {
+  display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+}
+.rpg-hero-name {
+  font-family:'Press Start 2P',monospace; font-size:.8rem;
+  color:var(--text); text-shadow:var(--glow-p); letter-spacing:.04em;
+}
+.rpg-title-tag {
+  font-family:'VT323',monospace; font-size:1rem;
+  color:var(--pink); letter-spacing:.1em;
+  background:rgba(255,110,199,0.1); border:1px solid rgba(255,110,199,0.3);
+  padding:2px 8px;
+  clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+}
+
+/* XP Bar (main) */
+.xp-bar-section { display:flex; flex-direction:column; gap:6px; }
+.xp-bar-labels {
+  display:flex; justify-content:space-between; align-items:baseline;
+}
+.xp-bar-title {
+  font-family:'Press Start 2P',monospace; font-size:.45rem;
+  color:var(--gold); letter-spacing:.05em;
+  text-shadow:var(--glow-go);
+}
+.xp-bar-nums {
+  font-family:'VT323',monospace; font-size:.95rem; color:var(--muted);
+}
+.xp-bar-nums span { color:var(--gold); font-size:1.05rem; }
+
+.xp-bar-outer {
+  height:16px;
+  background:rgba(255,215,0,0.08);
+  border:2px solid rgba(255,215,0,0.3);
+  position:relative; overflow:hidden;
+  clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+}
+.xp-bar-fill {
+  position:absolute; top:0; left:0; bottom:0;
+  background:linear-gradient(90deg,#ffa500,#ffd700,#fff176);
+  transition:width 1s cubic-bezier(0.22,1,0.36,1);
+  box-shadow:0 0 8px rgba(255,215,0,0.7);
+}
+/* Pixel segments on XP bar */
+.xp-bar-fill::after {
+  content:'';
+  position:absolute; inset:0;
+  background:repeating-linear-gradient(90deg,transparent,transparent 10px,rgba(0,0,0,0.15) 10px,rgba(0,0,0,0.15) 12px);
+}
+.xp-bar-shine {
+  position:absolute; top:1px; left:0; right:0; height:3px;
+  background:rgba(255,255,255,0.3);
+}
+
+/* Stat bars (STR, INT, WIS, END) */
+.stat-bars-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:8px 16px;
+}
+@media (max-width:400px) { .stat-bars-grid { grid-template-columns:1fr; } }
+
+.stat-row { display:flex; flex-direction:column; gap:4px; }
+.stat-row-top {
+  display:flex; justify-content:space-between; align-items:baseline;
+}
+.stat-name {
+  font-family:'Press Start 2P',monospace; font-size:.38rem;
+  color:var(--muted); letter-spacing:.06em;
+}
+.stat-val {
+  font-family:'Press Start 2P',monospace; font-size:.45rem;
+}
+.stat-bar-outer {
+  height:7px; background:rgba(0,0,0,0.4);
+  border:1px solid rgba(138,43,226,0.3); overflow:hidden;
+}
+.stat-bar-fill {
+  height:100%; transition:width 1.2s cubic-bezier(0.22,1,0.36,1);
+}
+/* Color per stat */
+.stat-str .stat-val  { color:var(--pink); }
+.stat-str .stat-bar-fill { background:linear-gradient(90deg,#c0392b,#ff6ec7); box-shadow:0 0 4px rgba(255,110,199,0.5); }
+.stat-int .stat-val  { color:var(--cyan); }
+.stat-int .stat-bar-fill { background:linear-gradient(90deg,#0077aa,#00e5ff); box-shadow:0 0 4px rgba(0,229,255,0.5); }
+.stat-wis .stat-val  { color:var(--gold); }
+.stat-wis .stat-bar-fill { background:linear-gradient(90deg,#b8860b,#ffd700); box-shadow:0 0 4px rgba(255,215,0,0.5); }
+.stat-end .stat-val  { color:var(--green); }
+.stat-end .stat-bar-fill { background:linear-gradient(90deg,#1a6b00,#39ff14); box-shadow:0 0 4px rgba(57,255,20,0.5); }
+
+/* Achievement badges */
+.badges-row {
+  display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;
+}
+.badge-chip {
+  font-family:'VT323',monospace; font-size:.85rem;
+  padding:2px 8px;
+  border:1px solid;
+  letter-spacing:.06em;
+  opacity:.85; transition:.2s;
+  clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+}
+.badge-chip:hover { opacity:1; transform:scale(1.05); }
+.badge-chip.locked { opacity:.2; filter:grayscale(1); }
+.badge-gold   { color:var(--gold);    border-color:rgba(255,215,0,0.5);    background:rgba(255,215,0,0.07); }
+.badge-pink   { color:var(--pink);    border-color:rgba(255,110,199,0.5);  background:rgba(255,110,199,0.07); }
+.badge-cyan   { color:var(--cyan);    border-color:rgba(0,229,255,0.5);    background:rgba(0,229,255,0.07); }
+.badge-green  { color:var(--green);   border-color:rgba(57,255,20,0.5);    background:rgba(57,255,20,0.07); }
+.badge-purple { color:var(--purple2); border-color:rgba(186,104,255,0.5);  background:rgba(186,104,255,0.07); }
+
+/* Level-up flash overlay */
+#levelup-flash {
+  position:fixed; inset:0; z-index:999; pointer-events:none;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; transition:opacity .3s;
+}
+#levelup-flash.show { opacity:1; }
+.levelup-screen {
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+  animation:levelupBounce .5s cubic-bezier(0.22,1,0.36,1) both;
+}
+@keyframes levelupBounce { 0%{transform:scale(.3)} 100%{transform:scale(1)} }
+.levelup-bg {
+  position:absolute; inset:0;
+  background:radial-gradient(ellipse at center,rgba(255,215,0,0.25) 0%,transparent 70%);
+  animation:levelupPulse .4s ease-out;
+}
+@keyframes levelupPulse { 0%{opacity:0} 50%{opacity:1} 100%{opacity:0} }
+.levelup-text {
+  font-family:'Press Start 2P',monospace; font-size:2rem;
+  color:var(--gold); text-shadow:var(--glow-go),0 0 60px rgba(255,215,0,0.5);
+  z-index:1; text-align:center; line-height:1.4;
+  animation:levelupFlicker .1s steps(1) 8;
+}
+@keyframes levelupFlicker { 0%{opacity:1} 50%{opacity:.4} 100%{opacity:1} }
+.levelup-sub {
+  font-family:'VT323',monospace; font-size:1.3rem;
+  color:var(--purple3); z-index:1; text-align:center;
+  letter-spacing:.1em;
+}
+/* Pixel star burst particles */
+.levelup-stars {
+  position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0;
+}
+.lv-star {
+  position:absolute; width:6px; height:6px; background:var(--gold);
+  animation:starBurst 0.8s ease-out forwards;
+  image-rendering:pixelated;
+}
+@keyframes starBurst {
+  0%  { opacity:1; transform:translate(0,0) scale(1); }
+  100%{ opacity:0; transform:var(--tx) scale(0); }
+}
+
+/* ══════════════════════════════════════════════
+   POMODORO CARD (unchanged from original)
+══════════════════════════════════════════════ */
+.pomo-card { padding:28px 24px 24px; }
+.pomo-inner { display:flex; flex-direction:column; align-items:center; gap:20px; }
+@media (min-width:600px) and (orientation:landscape),(min-width:700px) {
+  .pomo-inner { flex-direction:row; align-items:flex-start; gap:32px; }
+  .pomo-right { flex:1; } .timer-ring { flex-shrink:0; }
+}
+.mode-badge {
+  display:inline-block; padding:4px 12px;
+  font-family:'Press Start 2P',monospace; font-size:.5rem; letter-spacing:.04em;
+  background:rgba(255,110,199,0.12); color:var(--pink);
+  border:1px solid rgba(255,110,199,0.4); margin-bottom:12px;
+  text-shadow:var(--glow-pk);
+  clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+  transition:.4s;
+}
+.mode-badge.break { background:rgba(0,229,255,0.1); color:var(--cyan); border-color:rgba(0,229,255,0.4); text-shadow:var(--glow-cy); }
+.timer-ring { position:relative; display:inline-block; filter:drop-shadow(0 0 10px rgba(138,43,226,0.5)); animation:ringGlow 2s ease-in-out infinite; }
+.timer-ring svg { display:block; }
+.ring-bg { stroke:rgba(138,43,226,0.18); }
+.ring-prog { stroke:var(--pink); stroke-linecap:square; transition:stroke-dashoffset 1s steps(60,end),stroke .5s; }
+.ring-prog.break-ring { stroke:var(--cyan); }
+.timer-text { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+.timer-num { font-family:'Press Start 2P',monospace; font-size:2rem; color:var(--pink); text-shadow:var(--glow-pk); line-height:1; font-variant-numeric:tabular-nums; transition:color .5s,text-shadow .5s; }
+.timer-num.break { color:var(--cyan); text-shadow:var(--glow-cy); }
+.timer-sub-label { font-family:'VT323',monospace; font-size:.85rem; color:var(--muted); letter-spacing:.1em; text-transform:uppercase; }
+.session-dots { display:flex; gap:8px; margin:8px 0; }
+.dot { width:10px; height:10px; background:rgba(138,43,226,0.2); border:1px solid var(--border); transition:.3s; }
+.dot.filled { background:var(--pink); border-color:var(--pink); box-shadow:var(--glow-pk); }
+.pomo-controls { display:flex; align-items:center; gap:10px; margin:12px 0 8px; flex-wrap:wrap; }
+.btn-pomo { padding:11px 24px; background:var(--purple); border:2px solid var(--purple2); color:white; font-size:.55rem; font-family:'Press Start 2P',monospace; cursor:pointer; transition:.15s; box-shadow:var(--glow-p); clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px)); letter-spacing:.04em; }
+.btn-pomo:hover { background:var(--purple2); transform:translateY(-1px); }
+.btn-reset { padding:11px 16px; background:transparent; border:2px solid var(--border); color:var(--muted); font-size:.85rem; cursor:pointer; font-family:'VT323',monospace; transition:.2s; clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px)); }
+.btn-reset:hover { border-color:var(--muted); color:var(--text); }
+.today-stat { font-family:'VT323',monospace; font-size:1rem; color:var(--muted); letter-spacing:.04em; }
+.today-stat strong { color:var(--gold); text-shadow:0 0 8px rgba(255,215,0,0.5); }
+
+/* Timer editor */
+.timer-editor { border-top:1px solid var(--border); padding-top:18px; margin-top:8px; }
+.editor-label { font-family:'Press Start 2P',monospace; font-size:.45rem; color:var(--muted); letter-spacing:.05em; text-transform:uppercase; margin-bottom:14px; display:flex; align-items:center; gap:6px; }
+.editor-rows { display:flex; gap:20px; flex-wrap:wrap; }
+.editor-col { flex:1; min-width:140px; }
+.editor-col-label { font-family:'VT323',monospace; font-size:.95rem; color:var(--purple3); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; }
+.editor-val { font-family:'Press Start 2P',monospace; font-size:.75rem; color:var(--pink); text-shadow:var(--glow-pk); }
+.px-slider { -webkit-appearance:none; appearance:none; width:100%; height:8px; background:rgba(138,43,226,0.2); outline:none; border:1px solid var(--border); cursor:pointer; }
+.px-slider::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; background:var(--purple2); border:2px solid var(--purple3); cursor:pointer; box-shadow:var(--glow-p); }
+.px-slider::-webkit-slider-runnable-track { background:linear-gradient(90deg,var(--purple) var(--pct,50%),rgba(138,43,226,0.2) var(--pct,50%)); height:8px; }
+.editor-mode-tabs { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+.mode-tab { padding:5px 10px; font-family:'Press Start 2P',monospace; font-size:.4rem; background:transparent; border:1px solid var(--border); color:var(--muted); cursor:pointer; transition:.2s; clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px)); letter-spacing:.03em; }
+.mode-tab.active { background:var(--purple); border-color:var(--purple2); color:white; box-shadow:var(--glow-p); }
+.apply-btn { margin-top:14px; padding:9px 18px; background:linear-gradient(135deg,var(--pink),var(--purple)); border:2px solid var(--purple2); color:white; font-family:'Press Start 2P',monospace; font-size:.45rem; cursor:pointer; transition:.2s; box-shadow:var(--glow-p); clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px)); letter-spacing:.04em; }
+.apply-btn:hover { opacity:.85; transform:translateY(-1px); }
+
+/* YouTube */
+.yt-section { border-top:1px solid var(--border); padding-top:18px; margin-top:8px; }
+.yt-label { font-family:'Press Start 2P',monospace; font-size:.45rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:10px; }
+.yt-input-row { display:flex; gap:6px; flex-wrap:nowrap; }
+.yt-input { flex:1; padding:9px 12px; background:rgba(0,0,0,0.4); border:1px solid var(--border); color:var(--text); font-size:.8rem; font-family:'VT323',monospace; outline:none; transition:border .2s; min-width:0; clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px)); }
+.yt-input:focus { border-color:#ff4444; }
+.yt-input::placeholder { color:var(--muted); }
+.btn-yt { padding:9px 12px; background:#cc2222; border:1px solid #ff4444; color:white; font-family:'Press Start 2P',monospace; font-size:.4rem; cursor:pointer; transition:.2s; white-space:nowrap; flex-shrink:0; clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px)); }
+.btn-yt.clear { background:#333; border-color:#555; }
+.yt-frame-wrap { position:relative; width:100%; padding-bottom:56.25%; overflow:hidden; margin-top:12px; background:#000; border:1px solid var(--border); }
+.yt-frame-wrap iframe { position:absolute; inset:0; width:100%; height:100%; border:none; }
+.yt-frame-wrap.hidden { display:none; }
+
+/* Bottom row */
+.bottom-row { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+@media (max-width:600px) { .bottom-row { grid-template-columns:1fr; } }
+.sub-card { padding:22px 20px; }
+
+/* Tasks */
+.task-row { display:flex; gap:8px; margin-bottom:12px; }
+.task-input { flex:1; padding:9px 12px; background:rgba(0,0,0,0.4); border:1px solid var(--border); color:var(--text); font-size:.85rem; font-family:'VT323',monospace; outline:none; transition:border .2s; min-width:0; clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px)); }
+.task-input:focus { border-color:var(--accent); }
+.task-input::placeholder { color:var(--muted); }
+.btn-add { padding:9px 12px; background:var(--purple); border:1px solid var(--purple2); color:white; font-family:'Press Start 2P',monospace; font-size:.5rem; cursor:pointer; transition:.2s; flex-shrink:0; clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px)); }
+.btn-add:hover { background:var(--purple2); }
+.task-list { max-height:240px; overflow-y:auto; }
+.task-item { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid rgba(138,43,226,0.1); }
+.task-item:last-child { border-bottom:none; }
+.task-check { width:16px; height:16px; accent-color:var(--purple); cursor:pointer; flex-shrink:0; }
+.task-text { flex:1; font-family:'VT323',monospace; font-size:.95rem; color:var(--text); line-height:1.3; word-break:break-word; }
+.task-text.done { text-decoration:line-through; color:var(--muted); }
+.task-del { background:none; border:none; color:var(--muted); cursor:pointer; font-size:.85rem; font-family:'VT323',monospace; padding:2px 6px; transition:.2s; flex-shrink:0; }
+.task-del:hover { color:var(--pink); }
+.empty-tasks { text-align:center; color:var(--muted); padding:20px; font-family:'VT323',monospace; font-size:.95rem; opacity:.7; }
+
+/* Chart */
+.chart-today-tag { font-family:'VT323',monospace; font-size:.95rem; color:var(--muted); margin-bottom:10px; text-align:right; }
+.chart-today-tag span { color:var(--gold); text-shadow:0 0 6px rgba(255,215,0,0.4); }
+.chart-tabs { display:flex; gap:4px; margin-bottom:8px; flex-wrap:wrap; }
+.chart-tab { padding:4px 8px; font-family:'Press Start 2P',monospace; font-size:.38rem; background:transparent; border:1px solid var(--border); color:var(--muted); cursor:pointer; transition:.2s; letter-spacing:.03em; clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px)); }
+.chart-tab.active { background:var(--purple); border-color:var(--purple2); color:white; box-shadow:var(--glow-p); }
+.chart-nav-btn { padding:3px 10px; font-family:'Press Start 2P',monospace; font-size:.4rem; background:transparent; border:1px solid var(--border); color:var(--muted); cursor:pointer; transition:.2s; }
+.chart-nav-btn:hover { color:var(--text); border-color:var(--purple2); }
+.chart-nav-btn:disabled { opacity:.3; cursor:default; }
+
+/* Countdown card */
+.countdown-card { padding:24px 24px 22px; }
+.countdown-exams { display:flex; flex-direction:column; gap:16px; }
+.exam-block { background:rgba(0,0,0,0.25); border:1px solid var(--border); padding:14px 16px 12px; position:relative; clip-path:polygon(0 5px,5px 5px,5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px)); transition:border-color .3s; }
+.exam-block:hover { border-color:var(--border2); }
+.exam-block.exam-urgent  { border-color:rgba(255,110,199,0.5); background:rgba(255,110,199,0.05); }
+.exam-block.exam-warning { border-color:rgba(255,215,0,0.4);   background:rgba(255,215,0,0.04); }
+.exam-block.exam-ok      { border-color:rgba(0,229,255,0.35);  background:rgba(0,229,255,0.04); }
+.exam-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px; }
+.exam-name { font-family:'Press Start 2P',monospace; font-size:.52rem; color:var(--purple3); letter-spacing:.04em; text-shadow:var(--glow-p); }
+.exam-date-tag { font-family:'VT323',monospace; font-size:.9rem; color:var(--muted); letter-spacing:.05em; background:rgba(138,43,226,0.12); padding:2px 8px; border:1px solid var(--border); clip-path:polygon(0 2px,2px 2px,2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px)); }
+.exam-digits { display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap; }
+.digit-block { display:flex; flex-direction:column; align-items:center; min-width:44px; }
+.digit-num { font-family:'Press Start 2P',monospace; font-size:1.3rem; line-height:1; color:var(--gold); text-shadow:0 0 10px rgba(255,215,0,0.6),0 0 20px rgba(255,215,0,0.3); font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+.digit-label { font-family:'VT323',monospace; font-size:.65rem; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; margin-top:3px; }
+.digit-sep { font-family:'Press Start 2P',monospace; font-size:1rem; color:var(--border2); line-height:1; padding-top:2px; animation:sepBlink 1s steps(1) infinite; }
+@keyframes sepBlink { 0%,49%{opacity:1} 50%,100%{opacity:.2} }
+.exam-block.exam-urgent  .digit-num { color:var(--pink);  text-shadow:var(--glow-pk); }
+.exam-block.exam-warning .digit-num { color:var(--gold);  text-shadow:0 0 10px rgba(255,215,0,0.7); }
+.exam-block.exam-ok      .digit-num { color:var(--cyan);  text-shadow:var(--glow-cy); }
+.exam-progress-wrap { margin-top:10px; height:6px; background:rgba(138,43,226,0.12); border:1px solid var(--border); position:relative; overflow:hidden; }
+.exam-progress-fill { position:absolute; top:0; left:0; bottom:0; background:var(--purple); transition:width 1s linear; }
+.exam-block.exam-urgent  .exam-progress-fill { background:var(--pink); box-shadow:var(--glow-pk); }
+.exam-block.exam-warning .exam-progress-fill { background:var(--gold); box-shadow:0 0 8px rgba(255,215,0,0.5); }
+.exam-block.exam-ok      .exam-progress-fill { background:var(--cyan); box-shadow:var(--glow-cy); }
+.exam-icon { position:absolute; top:12px; right:14px; font-size:1.1rem; filter:drop-shadow(0 0 4px currentColor); animation:iconFloat 3s ease-in-out infinite; }
+@keyframes iconFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+.exam-passed { font-family:'Press Start 2P',monospace; font-size:.5rem; color:var(--muted); text-align:center; padding:8px 0 2px; letter-spacing:.06em; opacity:.6; }
+
+/* Pixel notification */
+.px-notif { position:fixed; top:58px; right:16px; z-index:500; background:var(--card2); border:2px solid var(--purple2); padding:14px 18px; max-width:280px; box-shadow:var(--glow-p); font-family:'VT323',monospace; font-size:1rem; color:var(--text); clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px)); transform:translateX(320px); transition:transform .3s cubic-bezier(0.34,1.56,0.64,1); line-height:1.4; }
+.px-notif.show { transform:translateX(0); }
+.px-notif-title { font-family:'Press Start 2P',monospace; font-size:.45rem; color:var(--purple2); margin-bottom:6px; letter-spacing:.04em; }
+
+@keyframes ringGlow { 0%,100%{filter:drop-shadow(0 0 6px var(--pink))} 50%{filter:drop-shadow(0 0 14px var(--pink))} }
+
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:var(--bg2); }
+::-webkit-scrollbar-thumb { background:var(--purple); }
+
+/* ══════════════════════════════════════════════
+   GOAL BEHAVIOR CARD
+══════════════════════════════════════════════ */
+.goal-card { padding:22px 20px 20px; }
+.goal-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:8px; }
+.goal-month-label { font-family:'Press Start 2P',monospace; font-size:.52rem; color:var(--purple3); text-shadow:var(--glow-p); letter-spacing:.06em; flex:1; text-align:center; }
+.goal-nav-btn { background:transparent; border:1px solid var(--border); color:var(--muted); font-family:'Press Start 2P',monospace; font-size:.5rem; padding:4px 10px; cursor:pointer; transition:.15s; clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px)); }
+.goal-nav-btn:hover { color:var(--purple2); border-color:var(--purple2); box-shadow:var(--glow-p); }
+.goal-dow-row { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; margin-bottom:4px; }
+.goal-dow { font-family:'Press Start 2P',monospace; font-size:.34rem; color:var(--muted); text-align:center; padding:4px 0; letter-spacing:.04em; }
+.goal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+.goal-day {
+  aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  background:rgba(0,0,0,0.45); border:1px solid rgba(110,30,210,0.2);
+  cursor:pointer; position:relative; transition:border-color .15s,box-shadow .15s,transform .1s;
+  clip-path:polygon(0 2px,2px 2px,2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px));
+}
+.goal-day:hover { border-color:var(--purple2); box-shadow:0 0 10px rgba(168,85,247,0.45); transform:scale(1.07); z-index:2; }
+.goal-day.empty { background:transparent; border-color:transparent; cursor:default; pointer-events:none; }
+.goal-day.today { border-color:var(--pink); box-shadow:var(--glow-pk); background:rgba(224,64,160,0.09); }
+.goal-day.status-done    { background:rgba(34,255,136,0.1);  border-color:rgba(34,255,136,0.45); }
+.goal-day.status-done:hover { box-shadow:0 0 12px rgba(34,255,136,0.5); }
+.goal-day.status-partial { background:rgba(240,192,64,0.09); border-color:rgba(240,192,64,0.4); }
+.goal-day.status-partial:hover { box-shadow:0 0 12px rgba(240,192,64,0.45); }
+.goal-day.status-miss    { background:rgba(224,64,160,0.06); border-color:rgba(224,64,160,0.25); }
+.goal-day-num { font-family:'Press Start 2P',monospace; font-size:.38rem; color:var(--muted); line-height:1; transition:color .15s; }
+.goal-day:hover .goal-day-num, .goal-day.today .goal-day-num { color:var(--text); }
+.goal-day.status-done    .goal-day-num { color:var(--green); }
+.goal-day.status-partial .goal-day-num { color:var(--gold); }
+.goal-emoji { width:10px; height:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+/* mood colours */
+.goal-day.mood-great  { background:rgba(34,255,136,0.11); border-color:rgba(34,255,136,0.5); }
+.goal-day.mood-good   { background:rgba(0,207,238,0.09);  border-color:rgba(0,207,238,0.45); }
+.goal-day.mood-meh    { background:rgba(240,192,64,0.08); border-color:rgba(240,192,64,0.4); }
+.goal-day.mood-zero   { background:rgba(224,64,160,0.07); border-color:rgba(224,64,160,0.3); }
+.goal-day.mood-great .goal-day-num { color:var(--green); }
+.goal-day.mood-good  .goal-day-num { color:var(--cyan);  }
+.goal-day.mood-meh   .goal-day-num { color:var(--gold);  }
+/* tooltip */
+.goal-day .goal-tip {
+  display:none; position:absolute; bottom:calc(100% + 5px); left:50%; transform:translateX(-50%);
+  background:rgba(14,9,32,0.97); border:1px solid var(--border2); padding:4px 8px;
+  font-family:'VT323',monospace; font-size:.82rem; color:var(--text); white-space:nowrap;
+  pointer-events:none; z-index:10;
+  clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+}
+.goal-day:hover .goal-tip { display:block; }
+.goal-day.selected-day { outline:2px solid var(--gold); outline-offset:-2px; }
+.goal-legend { display:flex; gap:14px; margin-top:12px; flex-wrap:wrap; align-items:center; }
+.legend-item { display:flex; align-items:center; gap:5px; font-family:'VT323',monospace; font-size:.9rem; color:var(--muted); letter-spacing:.05em; }
+.legend-dot { width:6px; height:6px; flex-shrink:0; }
+.ld-done    { background:var(--green); box-shadow:0 0 5px rgba(34,255,136,.9); }
+.ld-partial { background:var(--gold);  box-shadow:0 0 5px rgba(240,192,64,.9); }
+.ld-miss    { background:var(--pink);  box-shadow:0 0 5px rgba(224,64,160,.6); }
+.goal-stats-strip { display:flex; gap:18px; margin-top:10px; padding-top:10px; border-top:1px solid var(--border); flex-wrap:wrap; }
+.goal-stat-item { display:flex; flex-direction:column; gap:3px; }
+.gsi-label { font-family:'Press Start 2P',monospace; font-size:.32rem; color:var(--muted); letter-spacing:.06em; }
+.gsi-val   { font-family:'Press Start 2P',monospace; font-size:.55rem; }
+.gsi-done    { color:var(--green); text-shadow:var(--glow-gr); }
+.gsi-partial { color:var(--gold);  text-shadow:var(--glow-go); }
+.gsi-rate    { color:var(--cyan);  text-shadow:var(--glow-cy); }
+@media (max-width:360px) { .goal-day-num{font-size:.28rem} .goal-grid{gap:2px} }
+
+@media (max-width:480px) {
+  .timer-num { font-size:1.5rem; }
+  .timer-ring svg { width:170px; height:170px; }
+  .pomo-card { padding:20px 16px 18px; }
+  .btn-pomo { padding:10px 16px; }
+  .main-wrap { padding:54px 12px 30px; gap:14px; }
+  .login-card { padding:32px 22px 28px; }
+  .login-title { font-size:.78rem; }
+  .topbar-logo { font-size:.5rem; }
+  .card-title { font-size:.5rem; }
+  .digit-num { font-size:1rem; }
+  .digit-block { min-width:36px; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .main-wrap { padding-top:52px; }
+  .timer-ring svg { width:150px; height:150px; }
+  .timer-num { font-size:1.4rem; }
+  .pomo-inner { flex-direction:row !important; }
+}
+
+/* ════════════════════════════════════════
+   DESKTOP LAYOUT  (≥ 1024px)
+════════════════════════════════════════ */
+@media (min-width:1024px) {
+  /* Wider topbar */
+  .topbar { padding:0 32px; }
+
+  /*
+   * HTML source order: rpg → pomo → countdown → goal → bottom-row
+   * Desired grid:
+   *   Row 1 → [rpg-card]      [pomo-card]
+   *   Row 2 → [goal-card]     [countdown-card]
+   *   Row 3 → [bottom-row  ─ spans 2 cols ─]
+   */
+  .main-wrap {
+    max-width:1700px;
+    padding:68px 28px 48px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-auto-rows:auto;
+    gap:22px;
+    align-items:start;
+  }
+
+  .rpg-card       { grid-column:1; grid-row:1; }
+  .pomo-card      { grid-column:2; grid-row:1 / span 2; }   /* tall — spans rows 1–2 */
+  .countdown-card { grid-column:2; grid-row:3; }
+  .goal-card      { grid-column:1; grid-row:2; }
+  .bottom-row     { grid-column:1 / -1; grid-row:4;
+                    display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+
+  /* Pomo inner: side-by-side ring + controls */
+  .pomo-inner {
+    flex-direction:row !important;
+    align-items:flex-start;
+    gap:28px;
+  }
+  .pomo-right { flex:1; }
+  .timer-ring { flex-shrink:0; }
+
+  /* Slightly larger timer ring */
+  #timer-svg { width:220px !important; height:220px !important; }
+
+  /* Task list taller */
+  .task-list { max-height:340px; }
+
+  /* Exam blocks wrap nicely */
+  .countdown-exams {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+    gap:14px;
+  }
+}
+
+/* ════════════════════════════════════════
+   AUDIO PANEL UI
+════════════════════════════════════════ */
+#audio-panel {
+  position: fixed; bottom: 18px; right: 18px; z-index: 500;
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(7,5,15,0.88);
+  border: 1px solid rgba(110,30,210,0.45);
+  padding: 8px 12px;
+  box-shadow: 0 0 14px rgba(110,30,210,0.3), inset 0 0 20px rgba(110,30,210,0.05);
+  clip-path: polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));
+  transition: opacity .2s; opacity: .7;
+}
+#audio-panel:hover { opacity: 1; }
+.audio-ctrl-btn {
+  background: none; border: 1px solid rgba(168,85,247,0.4);
+  color: #ddd0ff; font-size: .9rem; width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s;
+  clip-path: polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+  padding: 0;
+}
+.audio-ctrl-btn:hover { border-color: var(--purple2); background: rgba(168,85,247,0.15); box-shadow: 0 0 8px rgba(168,85,247,0.4); }
+.audio-ctrl-btn.muted { border-color: rgba(224,64,160,0.5); opacity: .6; }
+.audio-ctrl-btn.muted:hover { border-color: var(--pink); box-shadow: 0 0 8px rgba(224,64,160,0.4); opacity: 1; }
+.audio-vol-wrap { display: flex; align-items: center; }
+.audio-vol-slider {
+  -webkit-appearance: none; appearance: none;
+  width: 72px; height: 4px;
+  background: rgba(168,85,247,0.2); border: 1px solid rgba(168,85,247,0.3);
+  outline: none; cursor: pointer; transition: background .15s;
+}
+.audio-vol-slider:hover { background: rgba(168,85,247,0.35); }
+.audio-vol-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 10px; height: 10px;
+  background: var(--purple2); border: 1px solid rgba(200,150,255,0.8);
+  cursor: pointer; box-shadow: 0 0 5px rgba(168,85,247,0.7);
+}
+.audio-vol-slider::-moz-range-thumb {
+  width: 10px; height: 10px; background: var(--purple2);
+  border: 1px solid rgba(200,150,255,0.8); cursor: pointer;
+  border-radius: 0; box-shadow: 0 0 5px rgba(168,85,247,0.7);
+}
+.audio-ambient-btns {
+  display: flex; gap: 4px; margin-left: 2px;
+  padding-left: 8px; border-left: 1px solid rgba(110,30,210,0.3);
+}
+.audio-ambient-btn {
+  background: none; border: 1px solid rgba(168,85,247,0.25);
+  color: #ddd0ff; font-size: .75rem; width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: border-color .15s, box-shadow .15s, background .15s, opacity .15s;
+  clip-path: polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));
+  opacity: .55; padding: 0;
+}
+.audio-ambient-btn:hover { border-color: rgba(168,85,247,0.7); background: rgba(168,85,247,0.12); opacity: 1; }
+.audio-ambient-btn.active {
+  border-color: var(--cyan); background: rgba(0,207,238,0.12);
+  box-shadow: 0 0 8px rgba(0,207,238,0.35); opacity: 1;
+  animation: ambientPulse 2s ease-in-out infinite;
+}
+@keyframes ambientPulse {
+  0%,100% { box-shadow: 0 0 6px rgba(0,207,238,0.35); }
+  50%      { box-shadow: 0 0 14px rgba(0,207,238,0.65); }
+}
+@media (max-width:480px) {
+  #audio-panel { bottom: 10px; right: 10px; padding: 6px 10px; gap: 6px; }
+  .audio-vol-slider { width: 52px; }
+}
+</style>
+</head>
+<body>
+
+<!-- PIXEL BACKGROUND -->
+<div id="pixel-bg"></div>
+
+<!-- Sprites -->
+<div class="sprite-wrap ghost-wrap" id="ghost-wrap" style="display:none;">
+  <svg width="64" height="64" viewBox="0 0 16 16" style="image-rendering:pixelated;" fill="none">
+    <rect x="4" y="2" width="8" height="10" fill="#ba68ff" opacity=".9"/>
+    <rect x="3" y="4" width="10" height="8" fill="#ba68ff" opacity=".9"/>
+    <rect x="3" y="12" width="2" height="2" fill="#ba68ff" opacity=".9"/>
+    <rect x="7" y="12" width="2" height="2" fill="#ba68ff" opacity=".9"/>
+    <rect x="11" y="12" width="2" height="2" fill="#ba68ff" opacity=".9"/>
+    <rect x="5" y="6" width="2" height="2" fill="#0d0a1a"/>
+    <rect x="9" y="6" width="2" height="2" fill="#0d0a1a"/>
+    <rect x="5" y="6" width="1" height="1" fill="white" opacity=".6"/>
+    <rect x="9" y="6" width="1" height="1" fill="white" opacity=".6"/>
+  </svg>
+</div>
+<div class="sprite-wrap bat-wrap" id="bat-wrap" style="display:none;">
+  <svg width="48" height="32" viewBox="0 0 12 8" style="image-rendering:pixelated;" fill="none">
+    <g id="bat-g">
+      <rect x="0" y="2" width="3" height="2" fill="#6a3d9a"/>
+      <rect x="1" y="1" width="2" height="1" fill="#6a3d9a"/>
+      <rect x="9" y="2" width="3" height="2" fill="#6a3d9a"/>
+      <rect x="9" y="1" width="2" height="1" fill="#6a3d9a"/>
+      <rect x="4" y="2" width="4" height="3" fill="#4a2070"/>
+      <rect x="4" y="1" width="1" height="2" fill="#4a2070"/>
+      <rect x="7" y="1" width="1" height="2" fill="#4a2070"/>
+      <rect x="5" y="3" width="1" height="1" fill="#ff6ec7"/>
+      <rect x="7" y="3" width="1" height="1" fill="#ff6ec7"/>
+    </g>
+  </svg>
+</div>
+<div class="sprite-wrap wizard-wrap" id="wizard-wrap" style="display:none;">
+  <svg width="64" height="80" viewBox="0 0 16 20" style="image-rendering:pixelated;" fill="none">
+    <rect x="5" y="0" width="6" height="1" fill="#6a3d9a"/>
+    <rect x="6" y="1" width="4" height="3" fill="#8a2be2"/>
+    <rect x="4" y="4" width="8" height="1" fill="#6a3d9a"/>
+    <rect x="7" y="2" width="2" height="1" fill="#ffd700"/>
+    <rect x="7" y="1" width="1" height="1" fill="#ffd700"/>
+    <rect x="5" y="5" width="6" height="5" fill="#c8a87a"/>
+    <rect x="6" y="6" width="1" height="1" fill="#1a0d3a"/>
+    <rect x="9" y="6" width="1" height="1" fill="#1a0d3a"/>
+    <rect x="4" y="10" width="8" height="6" fill="#7b2fbe"/>
+    <rect x="3" y="11" width="10" height="5" fill="#7b2fbe"/>
+    <rect x="4" y="12" width="8" height="1" fill="#6a3d9a"/>
+    <rect x="4" y="14" width="8" height="1" fill="#6a3d9a"/>
+    <rect x="5" y="16" width="2" height="4" fill="#4a2070"/>
+    <rect x="9" y="16" width="2" height="4" fill="#4a2070"/>
+    <rect x="4" y="19" width="3" height="1" fill="#1a0d3a"/>
+    <rect x="9" y="19" width="3" height="1" fill="#1a0d3a"/>
+    <rect x="13" y="8" width="1" height="8" fill="#c8a87a"/>
+    <rect x="12" y="7" width="3" height="2" fill="#ffd700"/>
+    <rect x="14" y="5" width="1" height="1" fill="#ffd700" opacity=".8"/>
+    <rect x="12" y="6" width="1" height="1" fill="#ba68ff" opacity=".8"/>
+    <rect x="15" y="7" width="1" height="1" fill="#ff6ec7" opacity=".8"/>
+  </svg>
+</div>
+
+<!-- ════════════════════════════════════════════
+     LOGIN OVERLAY  ── all sub-screens live here
+════════════════════════════════════════════ -->
+<canvas id="login-particles"></canvas>
+<div id="login-overlay">
+  <div class="lp-panel" id="lp-panel">
+
+    <!-- ── SCREEN 1: MAIN ── -->
+    <div class="lp-screen active" id="ls-main">
+      <div class="ls-title-wrap">
+        <div class="ls-os-badge">PIXEL STUDY OS  v2.0<span class="blink">_</span></div>
+        <div class="ls-main-title">PIXEL<br>STUDY SPACE</div>
+        <div class="ls-sub">★ CYBER SCHOLAR SYSTEM ★</div>
+      </div>
+
+      <!-- animated sprite -->
+      <div class="ls-sprite-ring">
+        <svg class="ls-sprite" width="64" height="80" viewBox="0 0 16 20" fill="none">
+          <rect x="5" y="0" width="6" height="1" fill="#6a3d9a"/>
+          <rect x="6" y="1" width="4" height="3" fill="#8a2be2"/>
+          <rect x="4" y="4" width="8" height="1" fill="#6a3d9a"/>
+          <rect x="7" y="2" width="2" height="1" fill="#ffd700"/>
+          <rect x="7" y="1" width="1" height="1" fill="#ffd700"/>
+          <rect x="5" y="5" width="6" height="5" fill="#c8a87a"/>
+          <rect x="6" y="6" width="1" height="1" fill="#1a0d3a"/>
+          <rect x="9" y="6" width="1" height="1" fill="#1a0d3a"/>
+          <rect x="4" y="10" width="8" height="6" fill="#7b2fbe"/>
+          <rect x="3" y="11" width="10" height="5" fill="#7b2fbe"/>
+          <rect x="4" y="12" width="8" height="1" fill="#6a3d9a"/>
+          <rect x="4" y="14" width="8" height="1" fill="#6a3d9a"/>
+          <rect x="5" y="16" width="2" height="4" fill="#4a2070"/>
+          <rect x="9" y="16" width="2" height="4" fill="#4a2070"/>
+          <rect x="4" y="19" width="3" height="1" fill="#1a0d3a"/>
+          <rect x="9" y="19" width="3" height="1" fill="#1a0d3a"/>
+          <rect x="13" y="8" width="1" height="8" fill="#c8a87a"/>
+          <rect x="12" y="7" width="3" height="2" fill="#ffd700"/>
+          <rect x="14" y="5" width="1" height="1" fill="#ffd700" opacity=".8"/>
+          <rect x="12" y="6" width="1" height="1" fill="#ba68ff" opacity=".8"/>
+          <rect x="15" y="7" width="1" height="1" fill="#ff6ec7" opacity=".8"/>
+        </svg>
+      </div>
+
+      <div class="ls-btn-group">
+        <button class="ls-btn" onclick="lsShowScreen('ls-create')">
+          <span class="ls-btn-icon">⚔</span>
+          <span class="ls-btn-text">NEW USER<span class="ls-btn-sub">Create character & begin journey</span></span>
+          <span class="ls-btn-arrow">►</span>
+        </button>
+        <button class="ls-btn cyan" onclick="lsShowScreen('ls-load')">
+          <span class="ls-btn-icon">📂</span>
+          <span class="ls-btn-text">LOAD SAVE FILE<span class="ls-btn-sub">Import .json — restore all progress</span></span>
+          <span class="ls-btn-arrow">►</span>
+        </button>
+      </div>
+
+      <div class="ls-divider"></div>
+
+      <!-- Save system info -->
+      <div class="ls-save-info">
+        <div class="ls-save-title">◈ SAVE SYSTEM</div>
+        <div class="ls-save-row">
+          <span class="ls-save-row-icon">💾</span>
+          <span class="ls-save-row-text"><strong>SAVE</strong> — exports a .json file locally</span>
+        </div>
+        <div class="ls-save-row">
+          <span class="ls-save-row-icon">📂</span>
+          <span class="ls-save-row-text"><strong>LOAD</strong> — imports and restores all progress instantly</span>
+        </div>
+        <div class="ls-example">e.g. pixelstudy_Hniyluv_LV12_2026.json</div>
+      </div>
+    </div>
+
+    <!-- ── SCREEN 2: LOAD SAVE ── -->
+    <div class="lp-screen" id="ls-load">
+      <div class="lp-screen-title">📂 LOAD SAVE FILE</div>
+      <div class="lp-screen-sub">Import your .json save to restore all data</div>
+
+      <div class="load-drop-zone" id="load-drop" onclick="document.getElementById('ls-file-input').click()"
+           ondragover="lsDragOver(event)" ondragleave="lsDragLeave(event)" ondrop="lsDrop(event)">
+        <span class="load-icon">💾</span>
+        <div class="load-label">CLICK OR DROP FILE</div>
+        <div class="load-sub">accepts: pixelstudy_*.json</div>
+      </div>
+      <input type="file" id="ls-file-input" accept=".json" style="display:none" onchange="lsLoadFile(event)">
+
+      <div class="load-status" id="load-status"></div>
+
+      <div class="ls-divider" style="margin:4px 0;"></div>
+      <button class="ls-back-btn" onclick="lsShowScreen('ls-main')">◄ BACK</button>
+    </div>
+
+    <!-- ── SCREEN 3: CHARACTER CREATION ── -->
+    <div class="lp-screen" id="ls-create" style="max-width:500px;">
+      <div class="cc-step-indicator">
+        <div class="cc-step active" id="ccs-0"></div>
+        <div class="cc-step" id="ccs-1"></div>
+        <div class="cc-step" id="ccs-2"></div>
+        <div class="cc-step" id="ccs-3"></div>
+        <span class="cc-step-label" id="ccs-label">NAME</span>
+      </div>
+
+      <div class="lp-screen-title">⚔ CHARACTER CREATION</div>
+
+      <!-- 1. Name -->
+      <div class="cc-section-label">① HERO NAME</div>
+      <input class="cc-name-input" id="cc-name" type="text" placeholder="ENTER YOUR NAME..." maxlength="20"
+             oninput="ccUpdateSteps()" onkeydown="if(event.key==='Enter')document.getElementById('cc-confirm').focus()">
+
+      <!-- 2. Class -->
+      <div class="cc-section-label">② STUDY CLASS</div>
+      <div class="cc-grid" id="cc-classes">
+        <div class="cc-option" data-class="bio" onclick="ccSelect(this,'class')">
+          <svg class="cc-opt-sprite" width="32" height="32" viewBox="0 0 8 8" fill="none">
+            <rect x="3" y="0" width="2" height="2" fill="#22ff88"/><rect x="2" y="2" width="4" height="3" fill="#1a8a50"/>
+            <rect x="1" y="3" width="6" height="2" fill="#22ff88" opacity=".5"/><rect x="3" y="5" width="2" height="3" fill="#1a8a50"/>
+            <rect x="2" y="7" width="4" height="1" fill="#22ff88"/>
+          </svg>
+          <div class="cc-opt-name">BIO<br>ALCHEMIST</div>
+          <div class="cc-opt-sub">🌿 Nature</div>
+        </div>
+        <div class="cc-option" data-class="physics" onclick="ccSelect(this,'class')">
+          <svg class="cc-opt-sprite" width="32" height="32" viewBox="0 0 8 8" fill="none">
+            <rect x="3" y="1" width="2" height="1" fill="#00cfee"/><rect x="1" y="2" width="6" height="1" fill="#00cfee" opacity=".4"/>
+            <rect x="2" y="3" width="4" height="2" fill="#0088aa"/><rect x="0" y="4" width="8" height="1" fill="#00cfee" opacity=".3"/>
+            <rect x="3" y="5" width="2" height="2" fill="#0088aa"/><rect x="2" y="7" width="4" height="1" fill="#00cfee"/>
+          </svg>
+          <div class="cc-opt-name">PHYSICS<br>KNIGHT</div>
+          <div class="cc-opt-sub">⚡ Force</div>
+        </div>
+        <div class="cc-option" data-class="memory" onclick="ccSelect(this,'class')">
+          <svg class="cc-opt-sprite" width="32" height="32" viewBox="0 0 8 8" fill="none">
+            <rect x="2" y="0" width="4" height="1" fill="#c084fc"/><rect x="1" y="1" width="6" height="2" fill="#8a2be2"/>
+            <rect x="0" y="3" width="8" height="1" fill="#c084fc" opacity=".4"/><rect x="2" y="4" width="4" height="2" fill="#6a1fd4"/>
+            <rect x="3" y="6" width="2" height="2" fill="#c084fc"/>
+          </svg>
+          <div class="cc-opt-name">MEMORY<br>MAGE</div>
+          <div class="cc-opt-sub">✨ Mind</div>
+        </div>
+        <div class="cc-option" data-class="med" onclick="ccSelect(this,'class')">
+          <svg class="cc-opt-sprite" width="32" height="32" viewBox="0 0 8 8" fill="none">
+            <rect x="3" y="0" width="2" height="3" fill="#ffd700"/><rect x="0" y="2" width="8" height="2" fill="#ffd700" opacity=".5"/>
+            <rect x="2" y="1" width="4" height="5" fill="#c8940a" opacity=".5"/><rect x="3" y="5" width="2" height="3" fill="#ffd700"/>
+          </svg>
+          <div class="cc-opt-name">MED<br>SCHOLAR</div>
+          <div class="cc-opt-sub">📖 Wisdom</div>
+        </div>
+      </div>
+
+      <!-- 3. Avatar -->
+      <div class="cc-section-label">③ PIXEL AVATAR</div>
+      <div class="cc-grid cc-grid-4" id="cc-avatars">
+        <!-- hoodie student -->
+        <div class="cc-option" data-avatar="hoodie" onclick="ccSelect(this,'avatar')">
+          <svg class="cc-opt-sprite" width="28" height="36" viewBox="0 0 7 9" fill="none">
+            <rect x="2" y="0" width="3" height="3" fill="#c8a87a"/><rect x="2" y="1" width="1" height="1" fill="#1a0d3a"/><rect x="4" y="1" width="1" height="1" fill="#1a0d3a"/>
+            <rect x="1" y="3" width="5" height="4" fill="#4a4a8a"/><rect x="0" y="4" width="7" height="3" fill="#4a4a8a"/>
+            <rect x="1" y="3" width="2" height="1" fill="#3a3a7a"/><rect x="4" y="3" width="2" height="1" fill="#3a3a7a"/>
+            <rect x="2" y="7" width="1" height="2" fill="#2a2a5a"/><rect x="4" y="7" width="1" height="2" fill="#2a2a5a"/>
+          </svg>
+          <div class="cc-opt-name" style="font-size:.35rem;">HOODIE</div>
+        </div>
+        <!-- cyber scholar -->
+        <div class="cc-option" data-avatar="cyber" onclick="ccSelect(this,'avatar')">
+          <svg class="cc-opt-sprite" width="28" height="36" viewBox="0 0 7 9" fill="none">
+            <rect x="2" y="0" width="3" height="3" fill="#c8a87a"/><rect x="2" y="1" width="1" height="1" fill="#00cfee"/><rect x="4" y="1" width="1" height="1" fill="#00cfee"/>
+            <rect x="1" y="0" width="1" height="1" fill="#00cfee" opacity=".5"/><rect x="5" y="0" width="1" height="1" fill="#00cfee" opacity=".5"/>
+            <rect x="1" y="3" width="5" height="4" fill="#1a3a5a"/><rect x="0" y="4" width="7" height="3" fill="#1a3a5a"/>
+            <rect x="2" y="3" width="3" height="1" fill="#00cfee" opacity=".4"/>
+            <rect x="2" y="7" width="1" height="2" fill="#0d2a3a"/><rect x="4" y="7" width="1" height="2" fill="#0d2a3a"/>
+          </svg>
+          <div class="cc-opt-name" style="font-size:.35rem;">CYBER</div>
+        </div>
+        <!-- sleepy student -->
+        <div class="cc-option" data-avatar="sleepy" onclick="ccSelect(this,'avatar')">
+          <svg class="cc-opt-sprite" width="28" height="36" viewBox="0 0 7 9" fill="none">
+            <rect x="2" y="0" width="3" height="3" fill="#c8a87a"/><rect x="2" y="1" width="3" height="1" fill="#c8a87a"/>
+            <rect x="2" y="1" width="3" height="1" fill="#6a4a2a" opacity=".3"/>
+            <rect x="1" y="0" width="5" height="1" fill="#3a2a1a"/><rect x="2" y="2" width="1" height="1" fill="#f09060" opacity=".5"/>
+            <rect x="1" y="3" width="5" height="4" fill="#7a5a9a"/><rect x="0" y="4" width="7" height="3" fill="#7a5a9a"/>
+            <rect x="2" y="7" width="1" height="2" fill="#5a3a7a"/><rect x="4" y="7" width="1" height="2" fill="#5a3a7a"/>
+          </svg>
+          <div class="cc-opt-name" style="font-size:.35rem;">SLEEPY</div>
+        </div>
+        <!-- neon mage -->
+        <div class="cc-option" data-avatar="mage" onclick="ccSelect(this,'avatar')">
+          <svg class="cc-opt-sprite" width="28" height="36" viewBox="0 0 7 9" fill="none">
+            <rect x="3" y="0" width="1" height="1" fill="#ffd700"/><rect x="2" y="1" width="3" height="1" fill="#ffd700" opacity=".6"/>
+            <rect x="2" y="1" width="3" height="3" fill="#c8a87a"/>
+            <rect x="2" y="2" width="1" height="1" fill="#c084fc"/><rect x="4" y="2" width="1" height="1" fill="#c084fc"/>
+            <rect x="1" y="4" width="5" height="3" fill="#2a1060"/><rect x="0" y="5" width="7" height="2" fill="#2a1060"/>
+            <rect x="1" y="4" width="5" height="1" fill="#c084fc" opacity=".3"/>
+            <rect x="2" y="7" width="1" height="2" fill="#1a0d3a"/><rect x="4" y="7" width="1" height="2" fill="#1a0d3a"/>
+            <rect x="6" y="4" width="1" height="3" fill="#c8a87a"/>
+          </svg>
+          <div class="cc-opt-name" style="font-size:.35rem;">N.MAGE</div>
+        </div>
+      </div>
+
+      <!-- 4. Companion -->
+      <div class="cc-section-label">④ COMPANION</div>
+      <div class="cc-grid cc-grid-4" id="cc-companions">
+        <!-- cat -->
+        <div class="cc-option" data-companion="cat" onclick="ccSelect(this,'companion')">
+          <svg class="cc-opt-sprite" width="28" height="28" viewBox="0 0 7 7" fill="none">
+            <rect x="0" y="1" width="1" height="2" fill="#888"/><rect x="6" y="1" width="1" height="2" fill="#888"/>
+            <rect x="1" y="2" width="5" height="4" fill="#aaa"/><rect x="2" y="3" width="1" height="1" fill="#1a0d3a"/><rect x="4" y="3" width="1" height="1" fill="#1a0d3a"/>
+            <rect x="3" y="4" width="1" height="1" fill="#ff9999"/><rect x="1" y="5" width="2" height="1" fill="#888" opacity=".5"/><rect x="4" y="5" width="2" height="1" fill="#888" opacity=".5"/>
+            <rect x="2" y="6" width="1" height="1" fill="#888"/><rect x="4" y="6" width="1" height="1" fill="#888"/>
+          </svg>
+          <div class="cc-opt-name" style="font-size:.35rem;">CAT</div>
+        </div>
+        <!-- fox -->
+        <div class="cc-option" data-companion="fox" onclick="ccSelect(this,'companion')">
+          <svg class="cc-opt-sprite" width="28" height="28" viewBox="0 0 7 7" fill="none">
+            <rect x="0" y="0" width="2" height="3" fill="#e07030"/><rect x="5" y="0" width="2" height="3" fill="#e07030"/>
+            <rect x="1" y="2" width="5" height="4" fill="#e87840"/><rect x="2" y="3" width="1" height="1" fill="#1a0d3a"/><rect x="4" y="3" width="1" height="1" fill="#1a0d3a"/>
+            <rect x="3" y="4" width="1" height="1" fill="#111"/><rect x="2" y="2" width="1" height="1" fill="#fff"/><rect x="4" y="2" width="1" height="1" fill="#fff"/>
+            <rect x="2" y="6" width="1" height="1" fill="#e07030"/><rect x="4" y="6" width="1" height="1" fill="#e07030"/>
+          </svg>
+          <div class="cc-opt-name" style="font-size:.35rem;">FOX</div>
+        </div>
+        <!-- rabbit -->
+        <div class="cc-option" data-companion="rabbit" onclick="ccSelect(this,'companion')">
+          <svg class="cc-opt-sprite" width="28" height="28" viewBox="0 0 7 7" fill="none">
+            <rect x="1" y="0" width="1" height="3" fill="#ddd"/><rect x="5" y="0" width="1" height="3" fill="#ddd"/>
+            <rect x="1" y="2" width="5" height="4" fill="#eee"/><rect x="2" y="3" width="1" height="1" fill="#ff9ec0"/><rect x="4" y="3" width="1" height="1" fill="#ff9ec0"/>
+            <rect x="3" y="4" width="1" height="1" fill="#ffb0c0"/><rect x="1" y="5" width="5" height="1" fill="#ddd"/>
+            <rect x="2" y="6" width="1" height="1" fill="#ccc"/><rect x="4" y="6" width="1" height="1" fill="#ccc"/>
+          </svg>
+          <div class="cc-opt-name" style="font-size:.35rem;">RABBIT</div>
+        </div>
+        <!-- spirit -->
+        <div class="cc-option" data-companion="spirit" onclick="ccSelect(this,'companion')">
+          <svg class="cc-opt-sprite" width="28" height="28" viewBox="0 0 7 7" fill="none">
+            <rect x="2" y="0" width="3" height="1" fill="#c084fc" opacity=".4"/>
+            <rect x="1" y="1" width="5" height="4" fill="#a855f7" opacity=".6"/>
+            <rect x="0" y="2" width="7" height="3" fill="#c084fc" opacity=".3"/>
+            <rect x="2" y="2" width="1" height="1" fill="#fff" opacity=".9"/><rect x="4" y="2" width="1" height="1" fill="#fff" opacity=".9"/>
+            <rect x="1" y="5" width="1" height="2" fill="#a855f7" opacity=".4"/><rect x="3" y="5" width="1" height="2" fill="#a855f7" opacity=".4"/><rect x="5" y="5" width="1" height="2" fill="#a855f7" opacity=".4"/>
+          </svg>
+          <div class="cc-opt-name" style="font-size:.35rem;">SPIRIT</div>
+        </div>
+      </div>
+
+      <div class="cc-btn-row">
+        <button class="ls-back-btn" onclick="lsShowScreen('ls-main')">◄</button>
+        <button class="btn-main" id="cc-confirm" onclick="ccConfirm()">► BEGIN JOURNEY</button>
+      </div>
+    </div>
+
+    <!-- ── SCREEN 4: BOOT SEQUENCE ── -->
+    <div class="lp-screen" id="ls-boot">
+      <div class="boot-lines" id="boot-lines"></div>
+      <div class="boot-welcome" id="boot-welcome">WELCOME,<br><span id="boot-name" style="color:var(--purple2);"></span></div>
+    </div>
+
+  </div><!-- /lp-panel -->
+</div><!-- /login-overlay -->
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo">⚔ PIXEL STUDY</div>
+    <div class="topbar-user">
+      <div id="avatar-area"></div>
+      <span id="topbar-name" style="max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</span>
+      <button class="logout-btn" onclick="exportSave()" title="Download save file">💾 SAVE</button>
+      <button class="logout-btn" onclick="document.getElementById('import-file').click()" title="Load save file">📂 LOAD</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importSave(event)">
+      <button class="logout-btn" onclick="logout()">EXIT</button>
+    </div>
+  </div>
+
+  <div class="main-wrap">
+
+    <!-- ★ RPG CHARACTER CARD ★ -->
+    <div class="px-card rpg-card">
+      <div class="card-title">
+        <span class="card-title-icon">⚔</span> CHARACTER STATS
+      </div>
+      <div class="rpg-inner">
+        <!-- Left: sprite -->
+        <div class="char-sprite-col">
+          <canvas id="char-canvas" width="80" height="96"></canvas>
+          <div class="level-badge" id="level-badge">LV. 1</div>
+          <div class="char-class-name" id="char-class">NOVICE</div>
+        </div>
+        <!-- Right: stats -->
+        <div class="rpg-stats-col">
+          <div class="rpg-name-row">
+            <span class="rpg-hero-name" id="rpg-hero-name">—</span>
+            <span class="rpg-title-tag" id="rpg-title-tag">THE SLEEPY</span>
+          </div>
+
+          <!-- XP bar -->
+          <div class="xp-bar-section">
+            <div class="xp-bar-labels">
+              <span class="xp-bar-title">★ STUDY XP</span>
+              <span class="xp-bar-nums"><span id="xp-cur">0</span> / <span id="xp-max">100</span> XP</span>
+            </div>
+            <div class="xp-bar-outer">
+              <div class="xp-bar-fill" id="xp-fill" style="width:0%">
+                <div class="xp-bar-shine"></div>
+              </div>
+            </div>
+            <div style="font-family:'VT323',monospace;font-size:.9rem;color:var(--muted);text-align:right;margin-top:3px;letter-spacing:.04em;">
+              <span id="xp-next-hint"></span>
+            </div>
+          </div>
+
+          <!-- 4 stat bars -->
+          <div class="stat-bars-grid">
+            <div class="stat-row stat-str">
+              <div class="stat-row-top">
+                <span class="stat-name">STR</span>
+                <span class="stat-val" id="stat-str-val">1</span>
+              </div>
+              <div class="stat-bar-outer"><div class="stat-bar-fill" id="stat-str-bar" style="width:1%"></div></div>
+            </div>
+            <div class="stat-row stat-int">
+              <div class="stat-row-top">
+                <span class="stat-name">INT</span>
+                <span class="stat-val" id="stat-int-val">1</span>
+              </div>
+              <div class="stat-bar-outer"><div class="stat-bar-fill" id="stat-int-bar" style="width:1%"></div></div>
+            </div>
+            <div class="stat-row stat-wis">
+              <div class="stat-row-top">
+                <span class="stat-name">WIS</span>
+                <span class="stat-val" id="stat-wis-val">1</span>
+              </div>
+              <div class="stat-bar-outer"><div class="stat-bar-fill" id="stat-wis-bar" style="width:1%"></div></div>
+            </div>
+            <div class="stat-row stat-end">
+              <div class="stat-row-top">
+                <span class="stat-name">END</span>
+                <span class="stat-val" id="stat-end-val">1</span>
+              </div>
+              <div class="stat-bar-outer"><div class="stat-bar-fill" id="stat-end-bar" style="width:1%"></div></div>
+            </div>
+          </div>
+
+          <!-- Achievement badges -->
+          <div class="badges-row" id="badges-row"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POMODORO CARD -->
+    <div class="px-card pomo-card">
+      <div class="card-title"><span class="card-title-icon">⏱</span> TIMER</div>
+      <div class="pomo-inner">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <div class="mode-badge" id="mode-badge">★ FOCUS MODE</div>
+          <div class="timer-ring" id="timer-ring">
+            <svg id="timer-svg" width="200" height="200" viewBox="0 0 200 200">
+              <circle class="ring-bg" cx="100" cy="100" r="86" stroke-width="8" fill="none"/>
+              <circle class="ring-prog" id="ring-prog" cx="100" cy="100" r="86" stroke-width="8" fill="none" stroke-dasharray="540.35" stroke-dashoffset="0" transform="rotate(-90 100 100)"/>
+            </svg>
+            <div class="timer-text">
+              <div class="timer-num" id="timer-num">25:00</div>
+              <div class="timer-sub-label" id="timer-sub">FOCUS</div>
+            </div>
+          </div>
+          <div class="session-dots" id="session-dots">
+            <div class="dot" id="d0"></div><div class="dot" id="d1"></div>
+            <div class="dot" id="d2"></div><div class="dot" id="d3"></div>
+          </div>
+        </div>
+        <div class="pomo-right" style="width:100%;">
+          <div class="pomo-controls">
+            <button class="btn-pomo" id="pomo-btn" onclick="toggleTimer()">► START</button>
+            <button class="btn-reset" onclick="resetTimer()">↺ RESET</button>
+          </div>
+          <div class="today-stat" id="today-stat">Today: <strong>0h 0m</strong></div>
+          <div class="timer-editor">
+            <div class="editor-label">⚙ CUSTOM TIMER</div>
+            <div class="editor-mode-tabs">
+              <button class="mode-tab active" id="tab-focus" onclick="selectEditorMode('focus')">FOCUS</button>
+              <button class="mode-tab" id="tab-break" onclick="selectEditorMode('break')">BREAK</button>
+            </div>
+            <div class="editor-rows">
+              <div class="editor-col">
+                <div class="editor-col-label">Hours<span class="editor-val" id="hr-val">0h</span></div>
+                <input class="px-slider" id="hr-slider" type="range" min="0" max="8" value="0" oninput="updateSlider('hr')">
+              </div>
+              <div class="editor-col">
+                <div class="editor-col-label">Minutes<span class="editor-val" id="min-val">25m</span></div>
+                <input class="px-slider" id="min-slider" type="range" min="0" max="59" value="25" oninput="updateSlider('min')">
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <span style="font-family:'VT323',monospace;font-size:.9rem;color:var(--muted);">
+                Setting: <span id="editor-preview" style="color:var(--pink);">25 min focus</span>
+              </span>
+            </div>
+            <button class="apply-btn" onclick="applyCustomTimer()">► APPLY</button>
+          </div>
+        </div>
+      </div>
+      <div class="yt-section">
+        <div class="yt-label">▶ STUDY WITH ME — YouTube</div>
+        <div class="yt-input-row">
+          <input class="yt-input" id="yt-url" placeholder="https://youtube.com/watch?v=..." onkeydown="if(event.key==='Enter')loadYT()">
+          <button class="btn-yt" onclick="loadYT()">LOAD</button>
+          <button class="btn-yt clear" onclick="clearYT()">✕</button>
+        </div>
+        <div class="yt-frame-wrap hidden" id="yt-frame-wrap">
+          <iframe id="yt-iframe" src="" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- TARGET COUNTDOWN -->
+    <div class="px-card countdown-card">
+      <div class="card-title"><span class="card-title-icon">🎯</span> TARGET COUNTDOWN</div>
+      <div class="countdown-exams" id="countdown-exams"></div>
+    </div>
+
+    <!-- GOAL BEHAVIOR -->
+    <div class="px-card goal-card" id="goal-card">
+      <div class="card-title"><span class="card-title-icon">📅</span> GOAL BEHAVIOR</div>
+      <div class="goal-nav">
+        <button class="goal-nav-btn" onclick="goalNavMonth(-1)">◄</button>
+        <div class="goal-month-label" id="goal-month-label">MAY 2026</div>
+        <button class="goal-nav-btn" onclick="goalNavMonth(1)">►</button>
+      </div>
+      <div class="goal-dow-row">
+        <div class="goal-dow">SU</div><div class="goal-dow">MO</div>
+        <div class="goal-dow">TU</div><div class="goal-dow">WE</div>
+        <div class="goal-dow">TH</div><div class="goal-dow">FR</div>
+        <div class="goal-dow">SA</div>
+      </div>
+      <div class="goal-grid" id="goal-grid"></div>
+      <div class="goal-legend">
+        <div class="legend-item"><svg width="8" height="8" viewBox="0 0 10 10" style="image-rendering:pixelated;flex-shrink:0"><rect x="3" y="1" width="4" height="1" fill="#22ff88"/><rect x="1" y="3" width="1" height="4" fill="#22ff88"/><rect x="8" y="3" width="1" height="4" fill="#22ff88"/><rect x="2" y="2" width="1" height="1" fill="#22ff88"/><rect x="7" y="2" width="1" height="1" fill="#22ff88"/><rect x="2" y="7" width="1" height="1" fill="#22ff88"/><rect x="7" y="7" width="1" height="1" fill="#22ff88"/><rect x="3" y="8" width="4" height="1" fill="#22ff88"/><rect x="3" y="6" width="1" height="1" fill="#22ff88"/><rect x="6" y="6" width="1" height="1" fill="#22ff88"/><rect x="4" y="6" width="2" height="1" fill="#22ff88"/></svg>6+ HRS</div>
+        <div class="legend-item"><svg width="8" height="8" viewBox="0 0 10 10" style="image-rendering:pixelated;flex-shrink:0"><rect x="3" y="1" width="4" height="1" fill="#00cfee"/><rect x="1" y="3" width="1" height="4" fill="#00cfee"/><rect x="8" y="3" width="1" height="4" fill="#00cfee"/><rect x="2" y="2" width="1" height="1" fill="#00cfee"/><rect x="7" y="2" width="1" height="1" fill="#00cfee"/><rect x="2" y="7" width="1" height="1" fill="#00cfee"/><rect x="7" y="7" width="1" height="1" fill="#00cfee"/><rect x="3" y="8" width="4" height="1" fill="#00cfee"/><rect x="3" y="6" width="4" height="1" fill="#00cfee"/></svg>4+ HRS</div>
+        <div class="legend-item"><svg width="8" height="8" viewBox="0 0 10 10" style="image-rendering:pixelated;flex-shrink:0"><rect x="3" y="1" width="4" height="1" fill="#f0c040"/><rect x="1" y="3" width="1" height="4" fill="#f0c040"/><rect x="8" y="3" width="1" height="4" fill="#f0c040"/><rect x="2" y="2" width="1" height="1" fill="#f0c040"/><rect x="7" y="2" width="1" height="1" fill="#f0c040"/><rect x="2" y="7" width="1" height="1" fill="#f0c040"/><rect x="7" y="7" width="1" height="1" fill="#f0c040"/><rect x="3" y="8" width="4" height="1" fill="#f0c040"/><rect x="3" y="6" width="4" height="1" fill="#f0c040"/></svg>&lt;4 HRS</div>
+        <div class="legend-item"><svg width="8" height="8" viewBox="0 0 10 10" style="image-rendering:pixelated;flex-shrink:0"><rect x="3" y="1" width="4" height="1" fill="#e040a0"/><rect x="1" y="3" width="1" height="4" fill="#e040a0"/><rect x="8" y="3" width="1" height="4" fill="#e040a0"/><rect x="2" y="2" width="1" height="1" fill="#e040a0"/><rect x="7" y="2" width="1" height="1" fill="#e040a0"/><rect x="2" y="7" width="1" height="1" fill="#e040a0"/><rect x="7" y="7" width="1" height="1" fill="#e040a0"/><rect x="3" y="8" width="4" height="1" fill="#e040a0"/><rect x="4" y="7" width="2" height="1" fill="#e040a0"/><rect x="3" y="6" width="1" height="1" fill="#e040a0"/><rect x="6" y="6" width="1" height="1" fill="#e040a0"/></svg>0 HRS</div>
+      </div>
+      <!-- inline edit popover, shown on day click -->
+      <div id="goal-edit-pop" style="display:none;margin-top:10px;padding:8px 10px;background:rgba(0,0,0,0.55);border:1px solid var(--border2);clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px));display:none;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="goal-pop-label" style="font-family:'VT323',monospace;font-size:.85rem;color:var(--purple3);letter-spacing:.05em;min-width:80px;"></span>
+        <input id="goal-hours-input" type="number" min="0" max="24" step="0.5"
+          style="width:56px;padding:4px 6px;background:rgba(0,0,0,0.6);border:1px solid var(--border2);color:var(--text);font-family:'VT323',monospace;font-size:1rem;outline:none;text-align:center;"
+          placeholder="0"
+          onkeydown="if(event.key==='Enter')goalSetSelectedHours()">
+        <span style="font-family:'VT323',monospace;font-size:.85rem;color:var(--muted);">hrs</span>
+        <button onclick="goalSetSelectedHours()"
+          style="padding:4px 10px;background:var(--purple);border:1px solid var(--purple2);color:white;font-family:'Press Start 2P',monospace;font-size:.32rem;cursor:pointer;clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px));">SET</button>
+        <button onclick="goalClearEdit()"
+          style="padding:4px 8px;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'VT323',monospace;font-size:.85rem;cursor:pointer;">✕</button>
+      </div>
+      <div class="goal-stats-strip">
+        <div class="goal-stat-item"><span class="gsi-label" style="display:flex;align-items:center;gap:3px;"><svg width="7" height="7" viewBox="0 0 10 10" style="image-rendering:pixelated"><rect x="3" y="1" width="4" height="1" fill="#22ff88"/><rect x="1" y="3" width="1" height="4" fill="#22ff88"/><rect x="8" y="3" width="1" height="4" fill="#22ff88"/><rect x="2" y="2" width="1" height="1" fill="#22ff88"/><rect x="7" y="2" width="1" height="1" fill="#22ff88"/><rect x="2" y="7" width="1" height="1" fill="#22ff88"/><rect x="7" y="7" width="1" height="1" fill="#22ff88"/><rect x="3" y="8" width="4" height="1" fill="#22ff88"/><rect x="3" y="6" width="1" height="1" fill="#22ff88"/><rect x="6" y="6" width="1" height="1" fill="#22ff88"/><rect x="4" y="6" width="2" height="1" fill="#22ff88"/></svg>GREAT</span><span class="gsi-val gsi-done" id="gs-done">0</span></div>
+        <div class="goal-stat-item"><span class="gsi-label" style="display:flex;align-items:center;gap:3px;"><svg width="7" height="7" viewBox="0 0 10 10" style="image-rendering:pixelated"><rect x="3" y="1" width="4" height="1" fill="#f0c040"/><rect x="1" y="3" width="1" height="4" fill="#f0c040"/><rect x="8" y="3" width="1" height="4" fill="#f0c040"/><rect x="2" y="2" width="1" height="1" fill="#f0c040"/><rect x="7" y="2" width="1" height="1" fill="#f0c040"/><rect x="2" y="7" width="1" height="1" fill="#f0c040"/><rect x="7" y="7" width="1" height="1" fill="#f0c040"/><rect x="3" y="8" width="4" height="1" fill="#f0c040"/><rect x="3" y="6" width="4" height="1" fill="#f0c040"/></svg>OK</span><span class="gsi-val gsi-partial" id="gs-partial">0</span></div>
+        <div class="goal-stat-item"><span class="gsi-label">ACTIVE RATE</span><span class="gsi-val gsi-rate" id="gs-rate">0%</span></div>
+        <div class="goal-stat-item"><span class="gsi-label">STREAK</span><span class="gsi-val" style="color:var(--purple2);" id="gs-streak">0🔥</span></div>
+      </div>
+    </div>
+
+    <!-- TASKS + CHART -->
+    <div class="bottom-row">
+      <div class="px-card sub-card">
+        <div class="card-title"><span class="card-title-icon">📋</span> QUEST LOG</div>
+        <div class="task-row">
+          <input class="task-input" id="task-input" placeholder="Add a task..." onkeydown="if(event.key==='Enter')addTask()">
+          <button class="btn-add" onclick="addTask()">+</button>
+        </div>
+        <div class="task-list" id="task-list"></div>
+      </div>
+      <div class="px-card sub-card">
+        <div class="card-title"><span class="card-title-icon">📊</span> STUDY XP</div>
+        <div class="chart-today-tag">Today: <span id="chart-today-label">—</span></div>
+        <div class="chart-tabs">
+          <button class="chart-tab active" id="ctab-week" onclick="setChartView('week')">THIS WEEK</button>
+          <button class="chart-tab" id="ctab-30" onclick="setChartView('30')">30 DAYS</button>
+          <button class="chart-tab" id="ctab-all" onclick="setChartView('all')">ALL TIME</button>
+        </div>
+        <div id="chart-nav" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <button class="chart-nav-btn" id="chart-prev" onclick="chartNav(-1)">◄</button>
+          <span id="chart-range-label" style="font-family:'VT323',monospace;font-size:.85rem;color:var(--muted);"></span>
+          <button class="chart-nav-btn" id="chart-next" onclick="chartNav(1)">►</button>
+        </div>
+        <canvas id="studyChart"></canvas>
+        <div id="chart-total" style="font-family:'VT323',monospace;font-size:.85rem;color:var(--muted);margin-top:6px;text-align:right;">
+          Total: <span style="color:var(--gold);">—</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Level-up flash -->
+<div id="levelup-flash">
+  <div class="levelup-bg"></div>
+  <div class="levelup-stars" id="levelup-stars"></div>
+  <div class="levelup-screen">
+    <div class="levelup-text" id="levelup-text">LEVEL UP!</div>
+    <div class="levelup-sub" id="levelup-sub">YOU ARE NOW LV. 2</div>
+  </div>
+</div>
+
+<!-- Pixel notification -->
+<div id="px-notif" class="px-notif">
+  <div class="px-notif-title" id="px-notif-title">SYSTEM</div>
+  <div id="px-notif-msg"></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   CONSTANTS & STATE
+════════════════════════════════════════ */
+const RING_R  = 86;
+const CIRCUMF = 2 * Math.PI * RING_R;
+
+let focusSecs   = 25 * 60;
+let breakSecs   =  5 * 60;
+let timeLeft    = focusSecs;
+let totalSecs   = focusSecs;
+let isRunning   = false;
+let isFocus     = true;
+let session     = 0;
+let currentUser = null;
+let editorMode  = 'focus';
+// ให้ PixelAudio IIFE อ่านค่าได้ (let ไม่ leak ขึ้น window บน HTTPS/strict mode)
+Object.defineProperty(window,'isRunning',{get:()=>isRunning,set:v=>{isRunning=v;},configurable:true});
+Object.defineProperty(window,'isFocus',  {get:()=>isFocus,  set:v=>{isFocus=v;},  configurable:true});
+
+/* ════════════════════════════════════════
+   RPG SYSTEM
+════════════════════════════════════════ */
+
+/* ════════════════════════════════════════
+   XP SYSTEM  —  1200h = LV 99 (MAX)
+   XP unit = minutes studied (all-time)
+   Total XP to reach LV99 ≈ 72 000 min
+
+   Piecewise linear curve — easy early, brutal late:
+     LV 1  → LV15  ≈  60 h  (avg ~4h/lv)
+     LV15  → LV30  ≈ 160 h  (avg ~7h/lv)
+     LV30  → LV50  ≈ 337 h  (avg ~9h/lv)
+     LV50  → LV70  ≈ 611 h  (avg ~14h/lv)
+     LV70  → LV90  ≈ 988 h  (avg ~19h/lv)
+     LV90  → LV99  ≈1200 h  (avg ~24h/lv)
+════════════════════════════════════════ */
+function xpToLevel(lv) {
+  // Minutes required to complete level `lv` (i.e. go lv → lv+1)
+  const F = 0.762; // scale factor tuned to hit 72 000 min at lv 98
+  if (lv <= 14) return Math.round((240 + (lv - 1)  * 15) * F);
+  if (lv <= 29) return Math.round((400 + (lv - 14) * 15) * F);
+  if (lv <= 49) return Math.round((520 + (lv - 30) * 19) * F);
+  if (lv <= 69) return Math.round((900 + (lv - 50) * 19) * F);
+  if (lv <= 89) return Math.round((1300 + (lv - 70) * 19) * F);
+  return Math.round((1720 + (lv - 90) * 35) * F); // lv 90-98
+}
+
+// Build cumulative threshold table once (fast lookup)
+const _XP_TABLE = (() => {
+  const t = [0, 0]; // t[lv] = total XP needed to REACH lv
+  for (let i = 1; i <= 98; i++) t[i + 1] = t[i] + xpToLevel(i);
+  return t;
+})();
+
+function cumulativeXP(lv) { return _XP_TABLE[Math.min(lv, 99)] || 0; }
+
+function getLevelFromXP(xp) {
+  for (let lv = 98; lv >= 1; lv--) {
+    if (xp >= _XP_TABLE[lv]) return lv;
+  }
+  return 1;
+}
+
+function getTotalXP() {
+  return parseFloat(localStorage.getItem('study_total_xp') || '0');
+}
+function addXP(minutes) {
+  localStorage.setItem('study_total_xp',
+    (getTotalXP() + minutes).toFixed(2));
+}
+
+/* ── Class table aligned to level gates ──
+   LV 1   Novice           ~0 h
+   LV 15  Study Wanderer   ~60 h
+   LV 30  Knowledge Hunter ~160 h
+   LV 50  Scholar          ~337 h
+   LV 70  Elite Researcher ~611 h
+   LV 90  Grand Sage       ~988 h
+   LV 99  Ascended Mind    1200 h
+─────────────────────────────────────── */
+const CLASS_TABLE = [
+  { min:1,  max:14, name:'NOVICE',           title:'THE SLEEPY',        color:'#7a6a99' },
+  { min:15, max:29, name:'STUDY WANDERER',   title:'THE CURIOUS',       color:'#a855f7' },
+  { min:30, max:49, name:'KNOWLEDGE HUNTER', title:'ON THE TRAIL',      color:'#00cfee' },
+  { min:50, max:69, name:'SCHOLAR',          title:'THE STUDIOUS',      color:'#22ff88' },
+  { min:70, max:89, name:'ELITE RESEARCHER', title:'THE RELENTLESS',    color:'#f0c040' },
+  { min:90, max:98, name:'GRAND SAGE',       title:'THE ETERNAL',       color:'#e040a0' },
+  { min:99, max:99, name:'ASCENDED MIND',    title:'★ OMNISCIENT ★',    color:'#ffffff' },
+];
+
+function getClassInfo(lv) {
+  return CLASS_TABLE.find(c => lv >= c.min && lv <= c.max) || CLASS_TABLE[0];
+}
+
+/* Stat derivation — each grows with level + playtime patterns */
+function getStats(lv, totalXP) {
+  const base = Math.floor(lv * 0.8);
+  // STR = sessions completed (endurance over time)
+  const str = Math.min(99, base + Math.floor(totalXP / 600));
+  // INT = total unique study days
+  const studyDays = countStudyDays();
+  const intel = Math.min(99, base + Math.floor(studyDays * 1.5));
+  // WIS = avg daily hours × 5
+  const avgH = getAvgDailyHours();
+  const wis = Math.min(99, base + Math.floor(avgH * 8));
+  // END = streak days
+  const streak = getStreak();
+  const end = Math.min(99, base + streak * 2);
+  return { str, int: intel, wis, end };
+}
+
+function countStudyDays() {
+  let count = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('study_day_')) {
+      if (parseFloat(localStorage.getItem(k)) > 0) count++;
+    }
+  }
+  return count;
+}
+
+function getAvgDailyHours() {
+  const days = countStudyDays();
+  if (!days) return 0;
+  const total = getTotalXP() / 60; // hours
+  return total / days;
+}
+
+function getStreak() {
+  let streak = 0;
+  const today = new Date();
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const k = 'study_day_' + dateToKey(d);
+    const hrs = parseFloat(localStorage.getItem(k) || '0');
+    if (hrs > 0) streak++;
+    else if (i > 0) break;
+  }
+  return streak;
+}
+
+/* Achievement badges — thresholds match 1200h scale */
+const ACHIEVEMENTS = [
+  { id:'first_session', icon:'🔥', label:'IGNITED',    color:'badge-pink',   desc:'First focus session',         check:(xp)        => xp >= 25 },
+  { id:'hour10',        icon:'⏰', label:'10H CLUB',   color:'badge-gold',   desc:'10 hours studied',            check:(xp)        => xp >= 600 },
+  { id:'streak3',       icon:'📅', label:'3-STREAK',   color:'badge-cyan',   desc:'3-day streak',                check:(xp,lv,d,s) => s >= 3 },
+  { id:'wanderer',      icon:'🧭', label:'WANDERER',   color:'badge-purple', desc:'Reach LV15 Study Wanderer',   check:(xp,lv)     => lv >= 15 },
+  { id:'hour60',        icon:'💎', label:'60H GRIND',  color:'badge-gold',   desc:'60 hours total',              check:(xp)        => xp >= 3600 },
+  { id:'streak7',       icon:'🗓', label:'WEEK MONK',  color:'badge-green',  desc:'7-day streak',                check:(xp,lv,d,s) => s >= 7 },
+  { id:'hunter',        icon:'🏹', label:'HUNTER',     color:'badge-cyan',   desc:'Reach LV30 Knowledge Hunter', check:(xp,lv)     => lv >= 30 },
+  { id:'hour200',       icon:'📚', label:'200H HERO',  color:'badge-pink',   desc:'200 hours total',             check:(xp)        => xp >= 12000 },
+  { id:'scholar',       icon:'🏆', label:'SCHOLAR',    color:'badge-gold',   desc:'Reach LV50 Scholar',          check:(xp,lv)     => lv >= 50 },
+  { id:'hour500',       icon:'👑', label:'500H KING',  color:'badge-pink',   desc:'500 hours total',             check:(xp)        => xp >= 30000 },
+  { id:'researcher',    icon:'🔬', label:'ELITE',      color:'badge-purple', desc:'Reach LV70 Elite Researcher', check:(xp,lv)     => lv >= 70 },
+  { id:'sage',          icon:'🌟', label:'GRAND SAGE', color:'badge-gold',   desc:'Reach LV90 Grand Sage',       check:(xp,lv)     => lv >= 90 },
+  { id:'ascended',      icon:'🔮', label:'ASCENDED',   color:'badge-gold',   desc:'Reach LV99 Ascended Mind',    check:(xp,lv)     => lv >= 99 },
+];
+
+function getUnlockedBadges(xp, lv, streak) {
+  return ACHIEVEMENTS.map(a => ({
+    ...a,
+    unlocked: a.check(xp, lv, countStudyDays(), streak)
+  }));
+}
+
+/* ── PIXEL CHARACTER RENDERER ── */
+function drawCharacter(canvas, lv) {
+  const ctx = canvas.getContext('2d');
+  const S = 4; // pixel size
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Color palette evolves with level
+  const ci = getClassInfo(lv);
+  const accent = ci.color;
+
+  // Helper
+  const px = (x, y, c) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(x * S, y * S, S, S);
+  };
+
+  // Body color based on class gate
+  const bodyColor = lv >= 70 ? '#9b4dff' : lv >= 50 ? '#7b2fbe' : lv >= 30 ? '#6a1fae' : '#4a207a';
+  const skinColor = '#c8a87a';
+  const hairColor = lv >= 90 ? '#ffffff' : lv >= 50 ? '#f0c040' : lv >= 30 ? '#a855f7' : '#4a2070';
+
+  // Hat / crown
+  if (lv >= 99) {
+    for (let x=4;x<12;x++) px(x,0,'#f0c040');
+    px(4,1,'#f0c040'); px(7,1,'#f0c040'); px(10,1,'#f0c040');
+  } else if (lv >= 30) {
+    px(7,0,accent); px(7,1,accent); px(6,1,accent); px(8,1,accent);
+    for (let x=4;x<12;x++) px(x,2,accent);
+    px(5,1,'#f0c040');
+  } else {
+    for (let x=5;x<11;x++) px(x,1,hairColor);
+    px(5,2,hairColor); px(10,2,hairColor);
+  }
+
+  // Head
+  for (let x=5;x<11;x++) for (let y=2;y<7;y++) px(x,y,skinColor);
+  px(6,4,'#1a0d3a'); px(9,4,'#1a0d3a');
+  if (lv >= 15) { px(6,4,accent); px(9,4,accent); }
+  px(7,5,'#8b4513'); px(8,5,'#8b4513');
+
+  // Body / robe
+  for (let x=4;x<12;x++) for (let y=7;y<14;y++) px(x,y,bodyColor);
+  if (lv >= 15) {
+    for (let x=4;x<12;x++) px(x,9,accent+'88');
+    for (let x=4;x<12;x++) px(x,12,accent+'88');
+  }
+  if (lv >= 30) for (let x=4;x<12;x++) px(x,10,'#f0c04088');
+
+  // Arms
+  for (let y=8;y<13;y++) { px(3,y,bodyColor); px(12,y,bodyColor); }
+
+  // Legs
+  for (let y=14;y<19;y++) { px(5,y,'#4a2070'); px(9,y,'#4a2070'); }
+  // Shoes
+  for (let x=4;x<7;x++) px(x,18,'#1a0d3a');
+  for (let x=9;x<12;x++) px(x,18,'#1a0d3a');
+
+  // Wand / weapon — unlocks at LV15 (Wanderer), gem at LV30+
+  if (lv >= 15) {
+    for (let y=8;y<15;y++) px(13,y,'#c8a87a');
+    if (lv >= 30) {
+      px(13,7,accent); px(12,7,accent); px(14,7,accent);
+      px(13,6,accent);
+    } else {
+      px(13,7,'#f0c040');
+    }
+  }
+
+  // Aura glow — unlocks at LV50 (Scholar)
+  if (lv >= 50) {
+    ctx.shadowColor = accent;
+    ctx.shadowBlur  = 12;
+    ctx.fillStyle   = accent + '22';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.shadowBlur  = 0;
+  }
+}
+
+/* ── UPDATE RPG UI ── */
+let lastLevel = 1;
+
+function updateRPGUI() {
+  const xp      = getTotalXP(); // minutes
+  const lv      = getLevelFromXP(xp);
+  const ci      = getClassInfo(lv);
+  const xpCur   = xp - cumulativeXP(lv);
+  const xpMax   = xpToLevel(lv);
+  const pct     = lv >= 99 ? 100 : Math.min(100, (xpCur / xpMax) * 100);
+  const stats   = getStats(lv, xp);
+  const streak  = getStreak();
+  const badges  = getUnlockedBadges(xp, lv, streak);
+
+  // Level badge
+  document.getElementById('level-badge').textContent = lv >= 99 ? 'LV. MAX' : `LV. ${lv}`;
+  document.getElementById('level-badge').style.borderColor = ci.color;
+  document.getElementById('level-badge').style.color       = ci.color;
+  document.getElementById('level-badge').style.boxShadow   = `0 0 12px ${ci.color}88, 0 0 30px ${ci.color}44`;
+
+  // Class / title
+  document.getElementById('char-class').textContent    = ci.name;
+  document.getElementById('char-class').style.color    = ci.color;
+  document.getElementById('rpg-title-tag').textContent = ci.title;
+  document.getElementById('rpg-hero-name').textContent = currentUser ? currentUser.name.toUpperCase() : '—';
+
+  // XP bar — show in minutes for this level, tooltip shows total hours
+  const xpDisplay = Math.floor(xpCur);
+  const xpMaxDisp = Math.floor(xpMax);
+  document.getElementById('xp-cur').textContent = xpDisplay;
+  document.getElementById('xp-max').textContent = xpMaxDisp;
+  document.getElementById('xp-fill').style.width = pct.toFixed(1) + '%';
+
+  // Fun hint — how far to next class gate
+  const hintEl = document.getElementById('xp-next-hint');
+  if (hintEl) {
+    if (lv >= 99) {
+      hintEl.style.color = '#ffffff';
+      hintEl.textContent = '★ OMNISCIENT — MAX REACHED ★';
+    } else {
+      // Find next class gate
+      const GATES = [15, 30, 50, 70, 90, 99];
+      const nextGate = GATES.find(g => lv < g);
+      const minsLeft = nextGate ? cumulativeXP(nextGate) - xp : 0;
+      const hLeft = Math.floor(minsLeft / 60);
+      const mLeft = Math.round(minsLeft % 60);
+      const nextClass = CLASS_TABLE.find(c => nextGate >= c.min && nextGate <= c.max);
+      const timeStr = hLeft > 0 ? `${hLeft}h ${mLeft}m` : `${mLeft}m`;
+      hintEl.style.color = nextClass ? nextClass.color : 'var(--purple3)';
+      hintEl.textContent = nextClass
+        ? `▶ ${timeStr} to ${nextClass.name}`
+        : `▶ ${timeStr} to next class`;
+    }
+  }
+
+  // Stat bars
+  const setStatBar = (id, val) => {
+    document.getElementById(`stat-${id}-val`).textContent  = val;
+    document.getElementById(`stat-${id}-bar`).style.width  = `${(val / 99) * 100}%`;
+  };
+  setStatBar('str', stats.str);
+  setStatBar('int', stats.int);
+  setStatBar('wis', stats.wis);
+  setStatBar('end', stats.end);
+
+  // Badges
+  const row = document.getElementById('badges-row');
+  row.innerHTML = badges.map(b => `
+    <span class="badge-chip ${b.color} ${b.unlocked ? '' : 'locked'}"
+      title="${b.desc}">${b.icon} ${b.label}</span>
+  `).join('');
+
+  // Character sprite
+  const canvas = document.getElementById('char-canvas');
+  drawCharacter(canvas, lv);
+
+  // Level-up check
+  if (lv > lastLevel && lastLevel !== 1) {
+    triggerLevelUp(lv, ci);
+  }
+  lastLevel = lv;
+}
+
+function triggerLevelUp(lv, ci) {
+  const flash = document.getElementById('levelup-flash');
+  document.getElementById('levelup-text').textContent = '★ LEVEL UP! ★';
+  document.getElementById('levelup-sub').textContent  =
+    `YOU ARE NOW ${lv >= 99 ? 'MAX LEVEL' : 'LV. ' + lv} — ${ci.name}`;
+  document.getElementById('levelup-sub').style.color = ci.color;
+
+  // Spawn star particles
+  const starsEl = document.getElementById('levelup-stars');
+  starsEl.innerHTML = '';
+  for (let i = 0; i < 30; i++) {
+    const s = document.createElement('div');
+    s.className = 'lv-star';
+    const cx = 50, cy = 50;
+    const angle  = Math.random() * Math.PI * 2;
+    const dist   = 20 + Math.random() * 40;
+    const tx     = `translateX(${Math.cos(angle)*dist}vw) translateY(${Math.sin(angle)*dist}vh)`;
+    s.style.cssText = `
+      left:${cx}%; top:${cy}%;
+      --tx:${tx};
+      animation-delay:${Math.random() * 0.3}s;
+      animation-duration:${0.6 + Math.random() * 0.4}s;
+      background:${['#ffd700','#ff6ec7','#ba68ff','#00e5ff'][Math.floor(Math.random()*4)]};
+    `;
+    starsEl.appendChild(s);
+  }
+
+  flash.classList.add('show');
+  setTimeout(() => flash.classList.remove('show'), 2500);
+
+  showNotif('★ LEVEL UP!', `${ci.name} — LV.${lv >= 99 ? 'MAX' : lv}`);
+
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('LEVEL UP!', { body: `You reached ${ci.name} LV.${lv}` });
+  }
+}
+
+/* ════════════════════════════════════════
+   BACKGROUND
+════════════════════════════════════════ */
+function buildPixelBg() {
+  const bg = document.getElementById('pixel-bg');
+  bg.style.background = 'radial-gradient(ellipse at 30% 40%,#1a0d3a 0%,#0d0a1a 70%)';
+  for (let i = 1; i < 8; i++) {
+    const h = document.createElement('div'); h.className='grid-line-h'; h.style.top=`${i*12.5}%`; bg.appendChild(h);
+    const v = document.createElement('div'); v.className='grid-line-v'; v.style.left=`${i*12.5}%`; bg.appendChild(v);
+  }
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div'); s.className='star';
+    const sz = Math.random()<.2?3:Math.random()<.5?2:1;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-duration:${2+Math.random()*4}s;animation-delay:${-Math.random()*4}s;`;
+    bg.appendChild(s);
+  }
+  const cc = ['rgba(100,50,180,0.25)','rgba(138,43,226,0.2)','rgba(60,20,120,0.3)'];
+  for (let i = 0; i < 4; i++) {
+    const c = document.createElement('canvas'); c.className='px-cloud';
+    const bw=(4+Math.floor(Math.random()*5))*8, bh=(2+Math.floor(Math.random()*2))*8;
+    c.width=bw; c.height=bh+16;
+    c.style.cssText=`top:${5+Math.random()*30}%;animation-duration:${80+Math.random()*60}s;animation-delay:${-Math.random()*80}s;opacity:.8;`;
+    const cx2=c.getContext('2d'); cx2.fillStyle=cc[Math.floor(Math.random()*cc.length)];
+    cx2.fillRect(8,8,bw-16,bh);
+    for(let b=0;b<3;b++){const bx=8+b*Math.floor((bw-24)/3);cx2.fillRect(bx,0,16,bh+8);}
+    bg.appendChild(c);
+  }
+  const oc=['rgba(138,43,226,0.15)','rgba(255,110,199,0.1)','rgba(0,229,255,0.08)'];
+  for (let i=0;i<6;i++){
+    const b=document.createElement('div');b.className='px-blob';
+    const sz=(4+Math.floor(Math.random()*6))*8;
+    b.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*90}%;top:${Math.random()*85}%;background:${oc[Math.floor(Math.random()*oc.length)]};animation-duration:${6+Math.random()*6}s;animation-delay:${-Math.random()*6}s;box-shadow:0 0 ${sz/2}px ${oc[0]};`;
+    bg.appendChild(b);
+  }
+}
+
+function showSprites() {
+  document.getElementById('ghost-wrap').style.display='block';
+  document.getElementById('wizard-wrap').style.display='block';
+  setTimeout(()=>document.getElementById('bat-wrap').style.display='block',10000);
+}
+
+/* ════════════════════════════════════════
+   LOGIN PARTICLES
+════════════════════════════════════════ */
+(function initLoginParticles() {
+  const canvas = document.getElementById('login-particles');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+  for (let i = 0; i < 55; i++) {
+    particles.push({
+      x: Math.random()*100, y: Math.random()*100,
+      vx: (Math.random()-.5)*.06, vy: (Math.random()-.5)*.06,
+      size: Math.random() < .2 ? 3 : 2,
+      hue: Math.random() < .5 ? 270 : 190,
+      alpha: .2 + Math.random() * .5,
+      pulse: Math.random() * Math.PI * 2,
+      pulseSpeed: .01 + Math.random() * .02
+    });
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const el = document.getElementById('login-overlay');
+    if (el && el.classList.contains('hidden')) return;
+    for (const p of particles) {
+      p.x += p.vx; p.y += p.vy; p.pulse += p.pulseSpeed;
+      if (p.x < 0) p.x = 100; if (p.x > 100) p.x = 0;
+      if (p.y < 0) p.y = 100; if (p.y > 100) p.y = 0;
+      const a = p.alpha * (.6 + .4 * Math.sin(p.pulse));
+      ctx.fillStyle = `hsla(${p.hue},80%,70%,${a})`;
+      ctx.fillRect(Math.round(p.x / 100 * W), Math.round(p.y / 100 * H), p.size, p.size);
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ════════════════════════════════════════
+   LOGIN SCREEN NAVIGATION
+════════════════════════════════════════ */
+let ccData = { name:'', class:'', avatar:'', companion:'' };
+
+function lsShowScreen(id) {
+  document.querySelectorAll('.lp-screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+  // resize panel for char creation
+  const panel = document.getElementById('lp-panel');
+  if (panel) panel.style.maxWidth = (id === 'ls-create') ? '500px' : '440px';
+}
+
+/* ── Char creation: step indicator ── */
+function ccUpdateSteps() {
+  const name = document.getElementById('cc-name').value.trim();
+  const steps = [
+    name.length > 0,
+    !!ccData.class,
+    !!ccData.avatar,
+    !!ccData.companion
+  ];
+  const labels = ['NAME','CLASS','AVATAR','COMPANION'];
+  let active = steps.indexOf(false);
+  if (active === -1) active = 3;
+  steps.forEach((done, i) => {
+    const el = document.getElementById(`ccs-${i}`);
+    if (!el) return;
+    el.classList.toggle('done', done && i < active);
+    el.classList.toggle('active', i === active);
+  });
+  const lbl = document.getElementById('ccs-label');
+  if (lbl) lbl.textContent = labels[active] || 'READY';
+}
+
+function ccSelect(el, group) {
+  el.closest('.cc-grid').querySelectorAll('.cc-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  ccData[group] = el.dataset[group] || el.dataset.avatar || el.dataset.companion || el.dataset.class;
+  // set whichever attribute is on it
+  if (group === 'class')    ccData.class     = el.dataset.class;
+  if (group === 'avatar')   ccData.avatar    = el.dataset.avatar;
+  if (group === 'companion') ccData.companion = el.dataset.companion;
+  ccUpdateSteps();
+}
+
+function ccConfirm() {
+  const name = document.getElementById('cc-name').value.trim();
+  if (!name) { document.getElementById('cc-name').focus(); document.getElementById('cc-name').style.borderColor='var(--pink)'; return; }
+  if (!ccData.class)     { showCCHint('Choose a Study Class!'); return; }
+  if (!ccData.avatar)    { showCCHint('Choose an Avatar!'); return; }
+  if (!ccData.companion) { showCCHint('Choose a Companion!'); return; }
+  ccData.name = name;
+  runBootSequence(ccData);
+}
+
+function showCCHint(msg) {
+  let h = document.getElementById('cc-hint');
+  if (!h) { h = document.createElement('div'); h.id='cc-hint'; h.style.cssText='font-family:VT323,monospace;font-size:.9rem;color:var(--pink);text-align:center;margin-top:-6px;'; document.getElementById('cc-confirm').parentNode.insertBefore(h, document.getElementById('cc-confirm').parentNode.firstChild); }
+  h.textContent = '⚠ ' + msg;
+  setTimeout(() => { if(h) h.textContent = ''; }, 2500);
+}
+
+/* ── LOAD screen ── */
+function lsDragOver(e) { e.preventDefault(); document.getElementById('load-drop').classList.add('dragover'); }
+function lsDragLeave(e) { document.getElementById('load-drop').classList.remove('dragover'); }
+function lsDrop(e) {
+  e.preventDefault();
+  document.getElementById('load-drop').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) lsProcessFile(file);
+}
+function lsLoadFile(e) { const f = e.target.files[0]; if (f) lsProcessFile(f); e.target.value=''; }
+
+function lsProcessFile(file) {
+  const status = document.getElementById('load-status');
+  status.textContent = '⏳ READING...';
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const save = JSON.parse(ev.target.result);
+      if (!save.data) throw new Error('bad');
+      // extract user from save if present
+      let importedUser = null;
+      if (save.data['study_user']) {
+        try { importedUser = JSON.parse(save.data['study_user']); } catch(e) {}
+      }
+      let count = 0;
+      for (const [k, v] of Object.entries(save.data)) {
+        localStorage.setItem(k, v);
+        count++;
+      }
+      status.style.color = 'var(--green)';
+      status.textContent = `✓ ${count} RECORDS RESTORED`;
+      // build user from save or fallback
+      const user = importedUser || { name: save.playerName || 'Scholar', type:'loaded', class:'', avatar:'', companion:'' };
+      if (!localStorage.getItem('study_user')) localStorage.setItem('study_user', JSON.stringify(user));
+      currentUser = JSON.parse(localStorage.getItem('study_user') || 'null') || user;
+      setTimeout(() => showApp(), 900);
+    } catch(err) {
+      status.style.color = 'var(--pink)';
+      status.textContent = '✗ INVALID SAVE FILE';
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ── BOOT SEQUENCE ── */
+function runBootSequence(data) {
+  lsShowScreen('ls-boot');
+  const lines = [
+    { text:'> PIXEL STUDY OS v2.0 BOOTING...', cls:'', delay:0 },
+    { text:'> INITIALIZING MEMORY CORE...', cls:'ok', delay:500 },
+    { text:`> LOADING PROFILE: ${data.name.toUpperCase()}`, cls:'ok', delay:1000 },
+    { text:`> CLASS DETECTED: ${(data.class||'NOVICE').toUpperCase()}`, cls:'ok', delay:1500 },
+    { text:`> COMPANION SYNC: ${(data.companion||'NONE').toUpperCase()}`, cls:'ok', delay:2000 },
+    { text:'> CONNECTING TO MEMORY CORE...', cls:'ok', delay:2500 },
+    { text:'> CALIBRATING FOCUS MATRIX...', cls:'ok', delay:3000 },
+    { text:'> ALL SYSTEMS ONLINE', cls:'ok', delay:3500 },
+  ];
+  const container = document.getElementById('boot-lines');
+  container.innerHTML = lines.map((l,i) => `<div class="boot-line${l.cls?' '+l.cls:''}" id="bl-${i}">${l.text}</div>`).join('');
+  lines.forEach((l, i) => {
+    setTimeout(() => {
+      const el = document.getElementById(`bl-${i}`);
+      if (el) el.classList.add('show');
+    }, l.delay);
+  });
+  setTimeout(() => {
+    const w = document.getElementById('boot-welcome');
+    const n = document.getElementById('boot-name');
+    if (n) n.textContent = data.name.toUpperCase();
+    if (w) w.classList.add('show');
+  }, 4000);
+  setTimeout(() => {
+    // Save new user
+    const user = { name: data.name, type:'new', class: data.class, avatar: data.avatar, companion: data.companion };
+    localStorage.setItem('study_user', JSON.stringify(user));
+    currentUser = user;
+    showApp();
+  }, 5200);
+}
+
+/* ════════════════════════════════════════
+   AUTH
+════════════════════════════════════════ */
+function loginGuest() {
+  // legacy shim — not used in new flow but kept for safety
+  const name = (document.getElementById('guest-name')||{}).value||'Scholar';
+  loginAs({ name, type:'guest' });
+}
+function loginAs(user) { currentUser=user; localStorage.setItem('study_user',JSON.stringify(user)); showApp(); }
+function logout() { localStorage.removeItem('study_user'); currentUser=null; location.reload(); }
+function checkExistingLogin() {
+  const raw=localStorage.getItem('study_user');
+  if(raw){currentUser=JSON.parse(raw);showApp();}
+  else {
+    // show login overlay with particle bg
+    document.getElementById('login-overlay').style.background='radial-gradient(ellipse at 30% 40%,#1a0d3a 0%,#0d0a1a 100%)';
+  }
+}
+function showApp() {
+  document.getElementById('login-overlay').classList.add('hidden');
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('topbar-name').textContent=currentUser.name;
+  const aa=document.getElementById('avatar-area');
+  if(currentUser.picture) aa.innerHTML=`<img class="topbar-avatar" src="${currentUser.picture}" referrerpolicy="no-referrer">`;
+  else aa.innerHTML=`<div class="topbar-avatar-placeholder">${currentUser.name[0].toUpperCase()}</div>`;
+  // Show companion emoji in topbar if set
+  const compEmoji = {cat:'🐱',fox:'🦊',rabbit:'🐰',spirit:'✨'}[currentUser.companion||''] || '';
+  if (compEmoji) {
+    const ce = document.createElement('span');
+    ce.title = currentUser.companion + ' companion';
+    ce.style.cssText = 'font-size:1rem;animation:charBob 2s ease-in-out infinite;';
+    ce.textContent = compEmoji;
+    aa.appendChild(ce);
+  }
+  lastLevel = getLevelFromXP(getTotalXP());
+  initChart(); renderTasks(); updateTodayStat(); showSprites(); setTimerUI(); setTimeout(restoreYT,300);
+  updateRPGUI();
+}
+
+/* ════════════════════════════════════════
+   STATS STORAGE
+════════════════════════════════════════ */
+function dateToKey(d) { return d.toISOString().slice(0,10); }
+function getTodayKey() { return dateToKey(new Date()); }
+function addHoursToday(hrs) {
+  const k='study_day_'+getTodayKey();
+  const cur=parseFloat(localStorage.getItem(k)||'0');
+  localStorage.setItem(k,(cur+hrs).toFixed(4));
+}
+function getHoursForDate(dateStr) { return parseFloat(localStorage.getItem('study_day_'+dateStr)||'0'); }
+function getLastNDays(n) {
+  const arr=[];
+  for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=dateToKey(d);arr.push({date:k,hrs:getHoursForDate(k)});}
+  return arr;
+}
+function getAllDays() {
+  const keys=[];
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('study_day_'))keys.push(k.replace('study_day_',''));}
+  keys.sort();
+  if(!keys.length)keys.push(getTodayKey());
+  return keys.map(date=>({date,hrs:getHoursForDate(date)}));
+}
+function getWeekDays(offsetWeeks) {
+  const today=new Date(),dow=today.getDay(),monday=new Date(today);
+  monday.setDate(today.getDate()-dow+offsetWeeks*7);
+  const arr=[];
+  for(let i=0;i<7;i++){const d=new Date(monday);d.setDate(monday.getDate()+i);const k=dateToKey(d);arr.push({date:k,hrs:getHoursForDate(k)});}
+  return arr;
+}
+
+/* ════════════════════════════════════════
+   CUSTOM TIMER EDITOR
+════════════════════════════════════════ */
+function selectEditorMode(mode) {
+  editorMode=mode;
+  document.getElementById('tab-focus').classList.toggle('active',mode==='focus');
+  document.getElementById('tab-break').classList.toggle('active',mode==='break');
+  if(mode==='focus'){
+    document.getElementById('hr-slider').value=Math.floor(focusSecs/3600);
+    document.getElementById('min-slider').value=Math.floor((focusSecs%3600)/60);
+  }else{
+    document.getElementById('hr-slider').value=Math.floor(breakSecs/3600);
+    document.getElementById('min-slider').value=Math.floor((breakSecs%3600)/60);
+  }
+  syncSliderDisplays();
+}
+function updateSlider() { syncSliderDisplays(); }
+function syncSliderDisplays() {
+  const h=parseInt(document.getElementById('hr-slider').value);
+  const m=parseInt(document.getElementById('min-slider').value);
+  document.getElementById('hr-val').textContent=`${h}h`;
+  document.getElementById('min-val').textContent=`${m}m`;
+  const total=h*60+m;
+  const label=editorMode==='focus'?'focus':'break';
+  document.getElementById('editor-preview').textContent=total===0?'0 min (min 1m)':`${h>0?h+'h ':''}${m}m ${label}`;
+  document.getElementById('hr-slider').style.setProperty('--pct',`${(h/8)*100}%`);
+  document.getElementById('min-slider').style.setProperty('--pct',`${(m/59)*100}%`);
+}
+function applyCustomTimer() {
+  const h=parseInt(document.getElementById('hr-slider').value);
+  const m=parseInt(document.getElementById('min-slider').value);
+  const total=h*3600+m*60;
+  if(total<60){showNotif('ERROR','Minimum 1 minute!');return;}
+  if(isRunning){_stopWorker();isRunning=false;document.getElementById('pomo-btn').textContent='► START';}
+  if(editorMode==='focus'){focusSecs=total;if(isFocus){timeLeft=focusSecs;totalSecs=focusSecs;}showNotif('APPLIED',`Focus: ${h>0?h+'h ':''}${m}m`);}
+  else{breakSecs=total;if(!isFocus){timeLeft=breakSecs;totalSecs=breakSecs;}showNotif('APPLIED',`Break: ${h>0?h+'h ':''}${m}m`);}
+  setTimerUI();
+  if(isFocus){const fh=Math.floor(focusSecs/3600),fm=Math.floor((focusSecs%3600)/60);document.getElementById('mode-badge').textContent=`★ FOCUS ${fh>0?fh+'H ':''}${fm}M`;}
+}
+
+/* ════════════════════════════════════════
+   TIMER — Web Worker tick (ไม่ถูก throttle บน background tab)
+   Web Worker รัน setInterval ใน thread แยก ไม่โดน browser throttle
+════════════════════════════════════════ */
+let isCompleting = false;
+let _workerBlob  = null;
+let _worker      = null;
+let _endTime     = 0; // Date.now() ms ที่ session จะจบ
+
+function _makeWorker() {
+  // inline worker: ส่ง tick ทุก 500ms เพื่อความแม่นยำ
+  const code = `
+    let iv = null;
+    self.onmessage = function(e) {
+      if (e.data === 'start') {
+        if (!iv) iv = setInterval(function(){ self.postMessage('tick'); }, 500);
+      } else if (e.data === 'stop') {
+        clearInterval(iv); iv = null;
+      }
+    };
+  `;
+  const blob = new Blob([code], {type:'application/javascript'});
+  return new Worker(URL.createObjectURL(blob));
+}
+
+function _startWorker() {
+  if (!_worker) {
+    _worker = _makeWorker();
+    _worker.onmessage = function() {
+      // คำนวณจาก absolute timestamp — แม่นยำไม่ว่า tab จะ background นานแค่ไหน
+      const remaining = Math.max(0, Math.round((_endTime - Date.now()) / 1000));
+      if (remaining !== timeLeft) { timeLeft = remaining; setTimerUI(); }
+      if (remaining <= 0 && !isCompleting) handleComplete();
+    };
+  }
+  _worker.postMessage('start');
+}
+function _stopWorker() {
+  if (_worker) { _worker.postMessage('stop'); }
+}
+
+function toggleTimer() {
+  if (isCompleting) return;
+  if (isRunning) {
+    _stopWorker();
+    isRunning = false;
+    // บันทึก timeLeft จาก timestamp จริง
+    timeLeft = Math.max(0, Math.round((_endTime - Date.now()) / 1000));
+    document.getElementById('pomo-btn').textContent = '► RESUME';
+  } else {
+    _endTime = Date.now() + timeLeft * 1000;
+    _startWorker();
+    isRunning = true;
+    document.getElementById('pomo-btn').textContent = '⏸ PAUSE';
+  }
+}
+function resetTimer() {
+  _stopWorker(); isRunning=false; isFocus=true; isCompleting=false;
+  timeLeft=focusSecs; totalSecs=focusSecs;
+  const fh=Math.floor(focusSecs/3600),fm=Math.floor((focusSecs%3600)/60);
+  document.getElementById('mode-badge').textContent=`★ FOCUS ${fh>0?fh+'H ':''}${fm}M`;
+  document.getElementById('mode-badge').classList.remove('break');
+  document.getElementById('timer-sub').textContent='FOCUS';
+  setTimerUI(); document.getElementById('pomo-btn').textContent='► START';
+}
+function setTimerUI() {
+  const tl=Math.max(0,timeLeft);
+  const totalH=Math.floor(tl/3600),rem=tl%3600,m=Math.floor(rem/60),s=rem%60;
+  const display=totalH>0?`${totalH}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`:`${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+  document.getElementById('timer-num').textContent=display;
+  document.getElementById('timer-num').style.fontSize=totalH>0?'1.4rem':'';
+  const pct=totalSecs>0?tl/totalSecs:0;
+  const ring=document.getElementById('ring-prog');
+  ring.style.strokeDashoffset=CIRCUMF*(1-pct);
+  ring.style.stroke=isFocus?'var(--focus-col)':'var(--break-col)';
+  ring.classList.toggle('break-ring',!isFocus);
+  document.getElementById('timer-num').classList.toggle('break',!isFocus);
+}
+function handleComplete() {
+  isCompleting=true;
+  _stopWorker(); isRunning=false;
+  if(isFocus){
+    const minutesStudied=focusSecs/60;
+    addHoursToday(minutesStudied/60);
+    addXP(minutesStudied);
+    refreshChart();updateTodayStat();updateRPGUI();
+    session=(session+1)%4; updateDots();
+    showNotif('SESSION COMPLETE!',`+${Math.round(focusSecs/60)} XP earned!`);
+    isFocus=false; timeLeft=breakSecs; totalSecs=breakSecs;
+    const bh=Math.floor(breakSecs/3600),bm=Math.floor((breakSecs%3600)/60);
+    document.getElementById('mode-badge').textContent=`☕ BREAK ${bh>0?bh+'H ':''}${bm}M`;
+    document.getElementById('mode-badge').classList.add('break');
+    document.getElementById('timer-sub').textContent='BREAK';
+  } else {
+    showNotif('READY!','Break done — back to focus!');
+    isFocus=true; timeLeft=focusSecs; totalSecs=focusSecs;
+    const fh=Math.floor(focusSecs/3600),fm=Math.floor((focusSecs%3600)/60);
+    document.getElementById('mode-badge').textContent=`★ FOCUS ${fh>0?fh+'H ':''}${fm}M`;
+    document.getElementById('mode-badge').classList.remove('break');
+    document.getElementById('timer-sub').textContent='FOCUS';
+  }
+  document.getElementById('pomo-btn').textContent='► START'; setTimerUI();
+  // รอ 2 วิแล้ว auto-start round ถัดไป
+  setTimeout(function(){
+    isCompleting=false;
+    _endTime = Date.now() + timeLeft * 1000;
+    isRunning=true;
+    _startWorker();
+    document.getElementById('pomo-btn').textContent='⏸ PAUSE';
+  }, 2000);
+}
+function updateDots() { for(let i=0;i<4;i++)document.getElementById(`d${i}`).classList.toggle('filled',i<session); }
+
+/* ════════════════════════════════════════
+   PIXEL NOTIFICATION
+════════════════════════════════════════ */
+let notifTimer;
+function showNotif(title,msg) {
+  const el=document.getElementById('px-notif');
+  document.getElementById('px-notif-title').textContent=title;
+  document.getElementById('px-notif-msg').textContent=msg;
+  el.classList.add('show');clearTimeout(notifTimer);
+  notifTimer=setTimeout(()=>el.classList.remove('show'),4000);
+  if('Notification' in window&&Notification.permission==='granted') new Notification('Pixel Study Space',{body:msg});
+}
+
+/* ════════════════════════════════════════
+   TODAY STAT
+════════════════════════════════════════ */
+function updateTodayStat() {
+  const hrs=getHoursForDate(getTodayKey());
+  const h=Math.floor(hrs),m=Math.round((hrs-h)*60);
+  document.getElementById('today-stat').innerHTML=`Today: <strong>${h}h ${m}m</strong>`;
+  document.getElementById('chart-today-label').textContent=`${h}h ${m}m`;
+}
+
+/* ════════════════════════════════════════
+   YOUTUBE
+════════════════════════════════════════ */
+function extractYTId(url){try{const u=new URL(url);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1).split('?')[0];return u.searchParams.get('v');}catch{return null;}}
+function loadYT(){const url=document.getElementById('yt-url').value.trim();const id=extractYTId(url);if(!id){showNotif('ERROR','Invalid YouTube URL!');return;}document.getElementById('yt-iframe').src=`https://www.youtube.com/embed/${id}?autoplay=0&rel=0`;document.getElementById('yt-frame-wrap').classList.remove('hidden');localStorage.setItem('study_yt',url);}
+function clearYT(){document.getElementById('yt-iframe').src='';document.getElementById('yt-frame-wrap').classList.add('hidden');document.getElementById('yt-url').value='';localStorage.removeItem('study_yt');}
+function restoreYT(){const saved=localStorage.getItem('study_yt');if(saved){document.getElementById('yt-url').value=saved;loadYT();}}
+
+/* ════════════════════════════════════════
+   CHART
+════════════════════════════════════════ */
+let myChart, chartView='week', chartOffset=0;
+function setChartView(view){chartView=view;chartOffset=0;['week','30','all'].forEach(v=>document.getElementById(`ctab-${v}`).classList.toggle('active',v===view));document.getElementById('chart-nav').style.display=view==='week'?'flex':'none';refreshChart();}
+function chartNav(dir){chartOffset+=dir;refreshChart();}
+function refreshChart() {
+  let days;
+  if(chartView==='week')days=getWeekDays(chartOffset);
+  else if(chartView==='30')days=getLastNDays(30);
+  else days=getAllDays();
+  const todayStr=getTodayKey();
+  const labels=days.map(d=>{const dt=new Date(d.date+'T00:00:00');const mon=(dt.getMonth()+1).toString().padStart(2,'0'),day2=dt.getDate().toString().padStart(2,'0');return chartView==='week'?['Su','Mo','Tu','We','Th','Fr','Sa'][dt.getDay()]:`${mon}/${day2}`;});
+  const data=days.map(d=>d.hrs);
+  const isToday=days.map(d=>d.date===todayStr);
+  const bgColors=isToday.map(t=>t?'rgba(255,110,199,0.85)':'rgba(138,43,226,0.5)');
+  const bdColors=isToday.map(t=>t?'#ff6ec7':'#8a2be2');
+  if(chartView==='week'&&days.length){const from=days[0].date.slice(5).replace('-','/'),to=days[6].date.slice(5).replace('-','/');document.getElementById('chart-range-label').textContent=`${from} – ${to}`;document.getElementById('chart-prev').disabled=false;document.getElementById('chart-next').disabled=chartOffset>=0;}
+  const total=data.reduce((a,b)=>a+b,0);const th=Math.floor(total),tm=Math.round((total-th)*60);
+  document.getElementById('chart-total').innerHTML=`Total: <span style="color:var(--gold);">${th}h ${tm}m</span>`;
+  const maxHrs=Math.max(...data,1);const yMax=Math.max(8,Math.ceil(maxHrs/2)*2+2);
+  if(!myChart){
+    const ctx=document.getElementById('studyChart').getContext('2d');
+    myChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Hours',data,backgroundColor:bgColors,borderColor:bdColors,borderWidth:2,borderRadius:0}]},options:{responsive:true,animation:{duration:300},plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(13,10,26,0.95)',borderColor:'rgba(138,43,226,0.5)',borderWidth:1,titleFont:{family:"'Press Start 2P', monospace",size:7},bodyFont:{family:"'VT323', monospace",size:13},callbacks:{title:ctx2=>days[ctx2[0].dataIndex]?.date||'',label:ctx2=>{const v=ctx2.parsed.y;const h=Math.floor(v),m2=Math.round((v-h)*60);return ` ${h}h ${m2}m`;}}}},scales:{x:{grid:{color:'rgba(138,43,226,0.08)'},ticks:{font:{family:chartView==='week'?"'Press Start 2P'":"'VT323'",size:chartView==='week'?6:9},color:'#7a6a99',maxRotation:chartView==='all'?45:0}},y:{beginAtZero:true,max:yMax,grid:{color:'rgba(138,43,226,0.08)'},ticks:{font:{family:"'VT323', monospace",size:11},color:'#7a6a99',callback:v=>`${v}h`}}}}});
+  }else{
+    myChart.data.labels=labels;myChart.data.datasets[0].data=data;myChart.data.datasets[0].backgroundColor=bgColors;myChart.data.datasets[0].borderColor=bdColors;
+    myChart.options.scales.y.max=yMax;myChart.options.scales.x.ticks.font={family:chartView==='week'?"'Press Start 2P'":"'VT323'",size:chartView==='week'?6:9};myChart.options.scales.x.ticks.maxRotation=chartView==='all'?45:0;myChart.update();
+  }
+}
+function initChart(){updateTodayStat();refreshChart();}
+
+/* ════════════════════════════════════════
+   TASKS
+════════════════════════════════════════ */
+function loadTasks(){const raw=localStorage.getItem('study_tasks');return raw?JSON.parse(raw):[];}
+function saveTasks(arr){localStorage.setItem('study_tasks',JSON.stringify(arr));}
+function addTask(){
+  const input=document.getElementById('task-input');const text=input.value.trim();if(!text)return;
+  const tasks=loadTasks();tasks.unshift({id:Date.now(),text,done:false});saveTasks(tasks);input.value='';renderTasks();
+}
+function toggleTask(id){const tasks=loadTasks();const t=tasks.find(x=>x.id===id);if(t)t.done=!t.done;saveTasks(tasks);renderTasks();}
+function deleteTask(id){saveTasks(loadTasks().filter(x=>x.id!==id));renderTasks();}
+function renderTasks(){
+  const tasks=loadTasks();const container=document.getElementById('task-list');
+  if(!tasks.length){container.innerHTML=`<div class="empty-tasks">[ NO QUESTS ACTIVE ]<br>Add a task above!</div>`;return;}
+  container.innerHTML=tasks.map(t=>`<div class="task-item"><input type="checkbox" class="task-check" ${t.done?'checked':''} onchange="toggleTask(${t.id})"><span class="task-text ${t.done?'done':''}">${escHtml(t.text)}</span><button class="task-del" onclick="deleteTask(${t.id})">✕</button></div>`).join('');
+}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ════════════════════════════════════════
+   TARGET COUNTDOWN
+════════════════════════════════════════ */
+const EXAM_TARGETS=[
+  {id:'tpat1',name:'TPAT 1',icon:'🧠',date:'2027-03-13T08:00:00',startRef:'2026-01-01T00:00:00'},
+  {id:'alevel',name:'A-LEVEL',icon:'📚',date:'2027-03-13T08:00:00',startRef:'2026-01-01T00:00:00'}
+];
+function getUrgencyClass(d){if(d<=0)return 'exam-passed-state';if(d<=30)return 'exam-urgent';if(d<=90)return 'exam-warning';return 'exam-ok';}
+function pad2(n){return String(Math.floor(n)).padStart(2,'0');}
+function buildCountdownHTML(exam,now){
+  const target=new Date(exam.date).getTime();const diff=target-now;
+  if(diff<=0)return`<div class="exam-block" id="cblock-${exam.id}"><div class="exam-header"><span class="exam-name">${exam.icon} ${exam.name}</span><span class="exam-date-tag">${exam.date.slice(0,10).replace(/-/g,'/')}</span></div><div class="exam-passed">[ EXAM DAY HAS PASSED — GOOD LUCK! ★ ]</div></div>`;
+  const totalMs=target-new Date(exam.startRef).getTime();const elapsed=totalMs-diff;const pct=Math.max(0,Math.min(100,(elapsed/totalMs)*100));
+  const days=Math.floor(diff/86400000),hrs=Math.floor((diff%86400000)/3600000),mins=Math.floor((diff%3600000)/60000),secs=Math.floor((diff%60000)/1000);
+  const urgency=getUrgencyClass(days);
+  return`<div class="exam-block ${urgency}" id="cblock-${exam.id}"><span class="exam-icon">${exam.icon}</span><div class="exam-header"><span class="exam-name">${exam.name}</span><span class="exam-date-tag">13/03/2027</span></div><div class="exam-digits"><div class="digit-block"><div class="digit-num" id="cd-${exam.id}-d">${String(days).padStart(3,'0')}</div><div class="digit-label">DAYS</div></div><div class="digit-sep">:</div><div class="digit-block"><div class="digit-num" id="cd-${exam.id}-h">${pad2(hrs)}</div><div class="digit-label">HRS</div></div><div class="digit-sep">:</div><div class="digit-block"><div class="digit-num" id="cd-${exam.id}-m">${pad2(mins)}</div><div class="digit-label">MIN</div></div><div class="digit-sep">:</div><div class="digit-block"><div class="digit-num" id="cd-${exam.id}-s">${pad2(secs)}</div><div class="digit-label">SEC</div></div></div><div class="exam-progress-wrap"><div class="exam-progress-fill" id="cprog-${exam.id}" style="width:${pct.toFixed(2)}%"></div></div></div>`;
+}
+function initCountdown(){const container=document.getElementById('countdown-exams');const now=Date.now();container.innerHTML=EXAM_TARGETS.map(e=>buildCountdownHTML(e,now)).join('');startCountdownTick();}
+function startCountdownTick(){
+  setInterval(()=>{
+    const now=Date.now();
+    EXAM_TARGETS.forEach(exam=>{
+      const target=new Date(exam.date).getTime();const diff=target-now;if(diff<=0)return;
+      const days=Math.floor(diff/86400000),hrs=Math.floor((diff%86400000)/3600000),mins=Math.floor((diff%3600000)/60000),secs=Math.floor((diff%60000)/1000);
+      const dEl=document.getElementById(`cd-${exam.id}-d`);
+      if(dEl)dEl.textContent=String(days).padStart(3,'0');
+      const hEl=document.getElementById(`cd-${exam.id}-h`);if(hEl)hEl.textContent=pad2(hrs);
+      const mEl=document.getElementById(`cd-${exam.id}-m`);if(mEl)mEl.textContent=pad2(mins);
+      const sEl=document.getElementById(`cd-${exam.id}-s`);if(sEl)sEl.textContent=pad2(secs);
+      const totalMs=target-new Date(exam.startRef).getTime();const elapsed=totalMs-diff;const pct=Math.max(0,Math.min(100,(elapsed/totalMs)*100));
+      const prog=document.getElementById(`cprog-${exam.id}`);if(prog)prog.style.width=pct.toFixed(2)+'%';
+      const block=document.getElementById(`cblock-${exam.id}`);
+      if(block){block.classList.remove('exam-urgent','exam-warning','exam-ok');block.classList.add(getUrgencyClass(days));}
+    });
+  },1000);
+}
+
+/* ════════════════════════════════════════
+   GOAL BEHAVIOR CALENDAR  (emoji mood edition)
+════════════════════════════════════════ */
+(function(){
+  const LS_KEY='goal_behavior_v2';
+  const _today=new Date();
+  let gY=_today.getFullYear(), gM=_today.getMonth();
+  let _selDay=null;
+  const MN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+  /* ── Storage: dual read/write (goal_behavior_v2 + legacy study_day_*) ── */
+  function loadAll(){try{return JSON.parse(localStorage.getItem(LS_KEY)||'{}');}catch(e){return{};}}
+  function saveAll(d){localStorage.setItem(LS_KEY,JSON.stringify(d));}
+  function fk(y,m,d){return`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+  function getH(k){const data=loadAll();if(data[k]!=null)return parseFloat(data[k]);return parseFloat(localStorage.getItem('study_day_'+k)||'0');}
+  function setH(k,h){const data=loadAll();data[k]=h;saveAll(data);localStorage.setItem('study_day_'+k,h);}
+  /* Exposed for Pomodoro bridge — adds fractional hours to today */
+  function addHrsToday(hrs){const k=fk(_today.getFullYear(),_today.getMonth(),_today.getDate());setH(k,Math.round((getH(k)+hrs)*1e4)/1e4);}
+  window._goalAddHrs=addHrsToday;
+
+  /* ── Pixel SVG faces ── */
+  const F={
+    great:`<svg width="10" height="10" viewBox="0 0 10 10" style="image-rendering:pixelated;display:block;" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="1" width="4" height="1" fill="#22ff88"/><rect x="1" y="3" width="1" height="4" fill="#22ff88"/><rect x="8" y="3" width="1" height="4" fill="#22ff88"/><rect x="2" y="2" width="1" height="1" fill="#22ff88"/><rect x="7" y="2" width="1" height="1" fill="#22ff88"/><rect x="2" y="7" width="1" height="1" fill="#22ff88"/><rect x="7" y="7" width="1" height="1" fill="#22ff88"/><rect x="3" y="8" width="4" height="1" fill="#22ff88"/><rect x="3" y="3" width="1" height="2" fill="#22ff88"/><rect x="6" y="3" width="1" height="2" fill="#22ff88"/><rect x="3" y="6" width="1" height="1" fill="#22ff88"/><rect x="6" y="6" width="1" height="1" fill="#22ff88"/><rect x="4" y="6" width="2" height="1" fill="#22ff88"/></svg>`,
+    good:`<svg width="10" height="10" viewBox="0 0 10 10" style="image-rendering:pixelated;display:block;" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="1" width="4" height="1" fill="#00cfee"/><rect x="1" y="3" width="1" height="4" fill="#00cfee"/><rect x="8" y="3" width="1" height="4" fill="#00cfee"/><rect x="2" y="2" width="1" height="1" fill="#00cfee"/><rect x="7" y="2" width="1" height="1" fill="#00cfee"/><rect x="2" y="7" width="1" height="1" fill="#00cfee"/><rect x="7" y="7" width="1" height="1" fill="#00cfee"/><rect x="3" y="8" width="4" height="1" fill="#00cfee"/><rect x="3" y="3" width="1" height="2" fill="#00cfee"/><rect x="6" y="3" width="1" height="2" fill="#00cfee"/><rect x="3" y="6" width="4" height="1" fill="#00cfee"/></svg>`,
+    meh:`<svg width="10" height="10" viewBox="0 0 10 10" style="image-rendering:pixelated;display:block;" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="1" width="4" height="1" fill="#f0c040"/><rect x="1" y="3" width="1" height="4" fill="#f0c040"/><rect x="8" y="3" width="1" height="4" fill="#f0c040"/><rect x="2" y="2" width="1" height="1" fill="#f0c040"/><rect x="7" y="2" width="1" height="1" fill="#f0c040"/><rect x="2" y="7" width="1" height="1" fill="#f0c040"/><rect x="7" y="7" width="1" height="1" fill="#f0c040"/><rect x="3" y="8" width="4" height="1" fill="#f0c040"/><rect x="3" y="3" width="1" height="2" fill="#f0c040"/><rect x="6" y="3" width="1" height="2" fill="#f0c040"/><rect x="3" y="6" width="4" height="1" fill="#f0c040"/></svg>`,
+    zero:`<svg width="10" height="10" viewBox="0 0 10 10" style="image-rendering:pixelated;display:block;" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="1" width="4" height="1" fill="#e040a0"/><rect x="1" y="3" width="1" height="4" fill="#e040a0"/><rect x="8" y="3" width="1" height="4" fill="#e040a0"/><rect x="2" y="2" width="1" height="1" fill="#e040a0"/><rect x="7" y="2" width="1" height="1" fill="#e040a0"/><rect x="2" y="7" width="1" height="1" fill="#e040a0"/><rect x="7" y="7" width="1" height="1" fill="#e040a0"/><rect x="3" y="8" width="4" height="1" fill="#e040a0"/><rect x="3" y="3" width="1" height="2" fill="#e040a0"/><rect x="6" y="3" width="1" height="2" fill="#e040a0"/><rect x="4" y="7" width="2" height="1" fill="#e040a0"/><rect x="3" y="6" width="1" height="1" fill="#e040a0"/><rect x="6" y="6" width="1" height="1" fill="#e040a0"/></svg>`
+  };
+
+  function mood(h,k){
+    if(h>=6)return{cls:'mood-great',face:F.great};
+    if(h>=4)return{cls:'mood-good', face:F.good};
+    if(h> 0)return{cls:'mood-meh',  face:F.meh};
+    const d=new Date(k+'T00:00:00'),isPast=d<_today&&d.toDateString()!==_today.toDateString();
+    return{cls:isPast?'mood-zero':'',face:isPast?F.zero:''};
+  }
+
+  function streak(){
+    let s=0;const c=new Date();
+    for(let i=0;i<365;i++){const d=new Date(c);d.setDate(c.getDate()-i);if(getH(fk(d.getFullYear(),d.getMonth(),d.getDate()))>0)s++;else if(i>0)break;}
+    return s;
+  }
+
+  function render(){
+    const grid=document.getElementById('goal-grid'),lbl=document.getElementById('goal-month-label');
+    if(!grid)return;
+    lbl.textContent=MN[gM]+' '+gY;
+    const fd=new Date(gY,gM,1).getDay(),dim=new Date(gY,gM+1,0).getDate();
+    const ts=fk(_today.getFullYear(),_today.getMonth(),_today.getDate());
+    let html='',great=0,good=0,meh=0,total=0;
+    for(let e=0;e<fd;e++)html+='<div class="goal-day empty"></div>';
+    for(let d=1;d<=dim;d++){
+      const k=fk(gY,gM,d),h=getH(k),iT=k===ts,isSel=k===_selDay,m=mood(h,k);
+      if(h>=6)great++;else if(h>=4)good++;else if(h>0)meh++;
+      if(h>0)total++;
+      const tipText=h>0?`${h}h studied`:'click to edit';
+      html+=`<div class="goal-day${m.cls?' '+m.cls:''}${iT?' today':''}${isSel?' selected-day':''}" onclick="goalDayClick('${k}')" data-k="${k}"><span class="goal-day-num">${d}</span><span class="goal-emoji">${m.face}</span><div class="goal-tip">${tipText}</div></div>`;
+    }
+    grid.innerHTML=html;
+    const elapsed=gY<_today.getFullYear()||(gY===_today.getFullYear()&&gM<_today.getMonth())?dim:(gY===_today.getFullYear()&&gM===_today.getMonth()?_today.getDate():0);
+    document.getElementById('gs-done').textContent=great;
+    document.getElementById('gs-partial').textContent=good+meh;
+    document.getElementById('gs-rate').textContent=(elapsed?Math.round((total/elapsed)*100):0)+'%';
+    document.getElementById('gs-streak').textContent=streak()+'🔥';
+  }
+
+  /* ── Click day → show popover ── */
+  window.goalDayClick=function(k){
+    _selDay=k;
+    const h=getH(k),pop=document.getElementById('goal-edit-pop'),lbl=document.getElementById('goal-pop-label'),inp=document.getElementById('goal-hours-input');
+    if(lbl)lbl.textContent='► '+k;
+    if(inp){inp.value=h||'';setTimeout(()=>inp.focus(),50);}
+    if(pop)pop.style.display='flex';
+    render();
+  };
+  window.goalClearEdit=function(){_selDay=null;const p=document.getElementById('goal-edit-pop');if(p)p.style.display='none';render();};
+
+  /* ── Save on SET ── */
+  window.goalSetSelectedHours=function(){
+    if(!_selDay)return;
+    const h=parseFloat(document.getElementById('goal-hours-input').value);
+    if(isNaN(h)||h<0)return;
+    setH(_selDay,h);render();
+    if(window.refreshChart)refreshChart();
+    if(window.updateTodayStat)updateTodayStat();
+  };
+
+  window.goalNavMonth=function(dir){gM+=dir;if(gM>11){gM=0;gY++;}if(gM<0){gM=11;gY--;}goalClearEdit();};
+  window.renderGoalCalendar=render;
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render);else render();
+})();
+
+/* ── Pomodoro → Calendar bridge (deferred until addHoursToday is defined) ── */
+(function patch(){
+  const _orig=window.addHoursToday;
+  if(typeof _orig!=='function'){setTimeout(patch,100);return;}
+  window.addHoursToday=function(hrs){
+    _orig(hrs);                                        // writes study_day_* + XP
+    if(window._goalAddHrs)_goalAddHrs(hrs);            // syncs goal_behavior_v2
+    if(window.renderGoalCalendar)renderGoalCalendar(); // live emoji refresh
+  };
+})();
+
+/* ════════════════════════════════════════
+   SAVE / LOAD (Export-Import JSON)
+════════════════════════════════════════ */
+const SAVE_KEYS_PREFIX = ['study_day_', 'goal_behavior'];
+const SAVE_KEYS_EXACT  = ['study_total_xp','study_tasks','study_yt','study_user'];
+
+function exportSave() {
+  const save = { _version:2, _exported:new Date().toISOString(), playerName:currentUser?.name, playerClass:currentUser?.class, playerCompanion:currentUser?.companion, data:{} };
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k) continue;
+    const match = SAVE_KEYS_EXACT.includes(k) ||
+                  SAVE_KEYS_PREFIX.some(p => k.startsWith(p));
+    if (match) save.data[k] = localStorage.getItem(k);
+  }
+  const name = (currentUser?.name || 'player').replace(/[^a-z0-9]/gi,'_');
+  const lv = getLevelFromXP(getTotalXP());
+  const year = new Date().getFullYear();
+  const blob = new Blob([JSON.stringify(save,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pixelstudy_${name}_LV${lv}_${year}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showNotif('💾 SAVED', 'Save file downloaded!');
+}
+
+function importSave(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const save = JSON.parse(ev.target.result);
+      if (!save.data) throw new Error('bad format');
+      let count = 0;
+      for (const [k, v] of Object.entries(save.data)) {
+        // never overwrite study_user with the imported one
+        if (k === 'study_user') continue;
+        localStorage.setItem(k, v);
+        count++;
+      }
+      showNotif('📂 LOADED', `${count} records restored!`);
+      // refresh all UI
+      if (window.renderGoalCalendar) renderGoalCalendar();
+      if (window.refreshChart)       refreshChart();
+      if (window.updateTodayStat)    updateTodayStat();
+      if (window.updateRPGUI)        updateRPGUI();
+      if (window.renderTasks)        renderTasks();
+    } catch(err) {
+      showNotif('ERROR', 'Invalid save file!');
+    }
+    e.target.value = ''; // reset input so same file can be re-imported
+  };
+  reader.readAsText(file);
+}
+
+/* ════════════════════════════════════════
+   BOOT
+════════════════════════════════════════ */
+buildPixelBg();
+checkExistingLogin();
+document.getElementById('hr-slider').value=0;
+document.getElementById('min-slider').value=25;
+syncSliderDisplays();
+initCountdown();
+
+if('Notification' in window&&Notification.permission==='default'){
+  document.addEventListener('click',()=>Notification.requestPermission(),{once:true});
+}
+
+const style=document.createElement('style');
+style.textContent=`@keyframes batFlap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-0.5)}}#bat-g{animation:batFlap .25s ease-in-out infinite;}`;
+document.head.appendChild(style);
+
+/* ════════════════════════════════════════
+   PIXEL STUDY OS — AUDIO SYSTEM v1.0
+   Retro RPG Sound Design · Web Audio API
+   All sounds synthesized procedurally.
+   No external audio files required.
+════════════════════════════════════════ */
+(function(){
+'use strict';
+let _ctx=null,_masterGain=null,_ambientGain=null,_ambientType=null;
+function getCtx(){
+  if(!_ctx){
+    _ctx=new(window.AudioContext||window.webkitAudioContext)();
+    _masterGain=_ctx.createGain();_masterGain.gain.value=PixelAudio.volume;_masterGain.connect(_ctx.destination);
+    _ambientGain=_ctx.createGain();_ambientGain.gain.value=0;_ambientGain.connect(_masterGain);
+  }
+  if(_ctx.state==='suspended')_ctx.resume();
+  return _ctx;
+}
+const _cd={};
+function canPlay(id,ms){const n=Date.now();if(_cd[id]&&n-_cd[id]<ms)return false;_cd[id]=n;return true;}
+function osc(type,freq,t,dur,g,ctx,dest){
+  const o=ctx.createOscillator(),gn=ctx.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,t);
+  gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(gn);gn.connect(dest);o.start(t);o.stop(t+dur+0.02);
+}
+function oscR(type,f0,f1,t,dur,g,ctx,dest){
+  const o=ctx.createOscillator(),gn=ctx.createGain();
+  o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f1,t+dur);
+  gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(gn);gn.connect(dest);o.start(t);o.stop(t+dur+0.02);
+}
+function noiseB(t,dur,g,ctx,dest,fq){
+  const sz=ctx.sampleRate*dur,buf=ctx.createBuffer(1,sz,ctx.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<sz;i++)d[i]=Math.random()*2-1;
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const flt=ctx.createBiquadFilter();flt.type='bandpass';flt.frequency.value=fq||800;flt.Q.value=0.5;
+  const gn=ctx.createGain();gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(flt);flt.connect(gn);gn.connect(dest);src.start(t);src.stop(t+dur+0.02);
+}
+const S={
+  click(){if(!canPlay('click',60))return;const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;osc('square',880,t,0.04,0.18,ctx,d);osc('square',1100,t+0.03,0.03,0.10,ctx,d);},
+  hover(){if(!canPlay('hover',120))return;const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;osc('sine',1200,t,0.025,0.06,ctx,d);},
+  timerStart(){const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;oscR('square',220,440,t,0.06,0.18,ctx,d);oscR('square',330,660,t+0.05,0.06,0.14,ctx,d);oscR('square',440,880,t+0.10,0.06,0.12,ctx,d);osc('sine',880,t+0.18,0.12,0.10,ctx,d);},
+  timerPause(){const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;oscR('square',660,330,t,0.08,0.16,ctx,d);oscR('square',440,220,t+0.07,0.07,0.12,ctx,d);},
+  timerComplete(){const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;[523,659,784,1047].forEach((f,i)=>{osc('triangle',f,t+i*0.12,0.25,0.22,ctx,d);osc('sine',f*0.5,t+i*0.12,0.25,0.08,ctx,d);});osc('sine',2093,t+0.52,0.4,0.06,ctx,d);},
+  breakStart(){const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;osc('sine',392,t,0.3,0.14,ctx,d);osc('sine',523,t+0.15,0.3,0.12,ctx,d);osc('sine',659,t+0.30,0.4,0.10,ctx,d);},
+  xpGain(){if(!canPlay('xpGain',300))return;const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;osc('square',523,t,0.06,0.15,ctx,d);osc('square',659,t+0.06,0.06,0.13,ctx,d);osc('square',784,t+0.12,0.08,0.11,ctx,d);},
+  levelUp(){const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;[262,330,392,523,659,784,1047].forEach((f,i)=>osc('square',f,t+i*0.07,0.12,0.18,ctx,d));[523,659,784,1047].forEach(f=>{osc('triangle',f,t+0.55,0.6,0.12,ctx,d);osc('sine',f,t+0.55,0.6,0.04,ctx,d);});for(let i=0;i<5;i++)osc('sine',1800+i*200,t+0.5+i*0.04,0.08,0.05,ctx,d);},
+  questComplete(){const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;[523,784,1047,784,1047,1319].forEach((f,i)=>{osc('square',f,t+i*0.1,0.14,0.14,ctx,d);osc('triangle',f,t+i*0.1,0.14,0.06,ctx,d);});},
+  calendarTick(){if(!canPlay('calendarTick',200))return;const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;osc('sine',880,t,0.05,0.12,ctx,d);osc('sine',1100,t+0.04,0.04,0.08,ctx,d);},
+  saveSuccess(){const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;[784,659,523,392].forEach((f,i)=>osc('square',f,t+i*0.07,0.10,0.16,ctx,d));osc('triangle',523,t+0.32,0.35,0.14,ctx,d);osc('triangle',659,t+0.38,0.30,0.12,ctx,d);},
+  loadSuccess(){const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;oscR('sawtooth',110,440,t,0.15,0.08,ctx,d);oscR('sawtooth',220,880,t+0.05,0.15,0.06,ctx,d);[523,659,784,1047].forEach((f,i)=>osc('triangle',f,t+0.18+i*0.08,0.16,0.12,ctx,d));},
+  characterConfirm(){const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;for(let i=0;i<8;i++)osc('sine',400+i*150,t+i*0.04,0.15,0.13,ctx,d);[784,987,1175,1568].forEach((f,i)=>osc('triangle',f,t+0.35+i*0.1,0.3,0.10,ctx,d));},
+  enterWorld(step){const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;if(step===0){oscR('square',55,220,t,0.2,0.10,ctx,d);noiseB(t+0.1,0.12,0.06,ctx,d,600);}else if(step===1){[220,330,440].forEach((f,i)=>osc('square',f,t+i*0.06,0.08,0.10,ctx,d));}else if(step===2){[523,659,784,1047,784,1047].forEach((f,i)=>osc('triangle',f,t+i*0.1,0.18,0.15,ctx,d));osc('sine',1047,t+0.65,0.5,0.10,ctx,d);}},
+  error(){if(!canPlay('error',400))return;const ctx=getCtx(),d=_masterGain,t=ctx.currentTime;osc('square',180,t,0.08,0.18,ctx,d);osc('square',160,t+0.09,0.08,0.16,ctx,d);osc('square',140,t+0.18,0.12,0.12,ctx,d);}
+};
+const Amb={
+  _hum:null,_rain:null,
+  startHum(){if(_ambientType==='hum')return;this.stop();const ctx=getCtx(),o1=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain();o1.type='sine';o1.frequency.value=60;o2.type='sine';o2.frequency.value=120;g.gain.value=0;o1.connect(g);o2.connect(g);g.connect(_ambientGain);o1.start();o2.start();this._hum={o1,o2,g};_ambientGain.gain.setTargetAtTime(0.04,ctx.currentTime,0.5);_ambientType='hum';},
+  startRain(){if(_ambientType==='rain')return;this.stop();const ctx=getCtx(),mg=ctx.createGain();mg.connect(_ambientGain);const bl=ctx.sampleRate*4,buf=ctx.createBuffer(1,bl,ctx.sampleRate),d=buf.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<bl;i++){const w=Math.random()*2-1;b0=0.99886*b0+w*0.0555179;b1=0.99332*b1+w*0.0750759;b2=0.96900*b2+w*0.1538520;b3=0.86650*b3+w*0.3104856;b4=0.55000*b4+w*0.5329522;b5=-0.7616*b5-w*0.0168980;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.11;b6=w*0.115926;}const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;const flt=ctx.createBiquadFilter();flt.type='bandpass';flt.frequency.value=1200;flt.Q.value=0.3;src.connect(flt);flt.connect(mg);src.start();mg.gain.value=0;_ambientGain.gain.setTargetAtTime(0.25,ctx.currentTime,1.0);this._rain={src,mg};_ambientType='rain';},
+  stop(){if(!_ambientType)return;const ctx=getCtx();_ambientGain.gain.setTargetAtTime(0,ctx.currentTime,0.3);setTimeout(()=>{try{if(this._hum){this._hum.o1.stop();this._hum.o2.stop();this._hum=null;}if(this._rain){this._rain.src.stop();this._rain=null;}}catch(e){}; _ambientType=null;},800);},
+  toggle(type){if(_ambientType===type){this.stop();return false;}if(type==='hum')this.startHum();else if(type==='rain')this.startRain();return true;}
+};
+window.PixelAudio={
+  volume:0.6,muted:false,
+  play(name,...args){if(this.muted||!S[name])return;try{getCtx();S[name](...args);}catch(e){console.warn('[PixelAudio]',name,e);}},
+  setVolume(v){this.volume=Math.max(0,Math.min(1,v));if(_masterGain)_masterGain.gain.setTargetAtTime(this.volume,getCtx().currentTime,0.05);this._save();},
+  toggleMute(){this.muted=!this.muted;if(_masterGain)_masterGain.gain.setTargetAtTime(this.muted?0:this.volume,getCtx().currentTime,0.05);this._ui();this._save();return this.muted;},
+  toggleAmbient(type){try{getCtx();const on=Amb.toggle(type);this._save();return on;}catch(e){}},
+  _loadPrefs(){try{const r=localStorage.getItem('pixelaudio_prefs');if(!r)return;const p=JSON.parse(r);if(typeof p.volume==='number')this.volume=p.volume;if(typeof p.muted==='boolean')this.muted=p.muted;if(p.ambient)document.addEventListener('click',()=>setTimeout(()=>this.toggleAmbient(p.ambient),500),{once:true});}catch(e){}},
+  _save(){try{localStorage.setItem('pixelaudio_prefs',JSON.stringify({volume:this.volume,muted:this.muted,ambient:_ambientType}));}catch(e){}},
+  _ui(){const b=document.getElementById('audio-mute-btn'),ic=document.getElementById('audio-mute-icon');if(b)b.classList.toggle('muted',this.muted);if(ic)ic.textContent=this.muted?'🔇':'🔊';},
+  init(){
+    this._loadPrefs();
+    document.addEventListener('click',()=>{try{getCtx();}catch(e){}},{once:true});
+    // Build panel
+    const p=document.createElement('div');p.id='audio-panel';
+    p.innerHTML=`<button id="audio-mute-btn" class="audio-ctrl-btn${this.muted?' muted':''}" onclick="PixelAudio.toggleMute()" title="Toggle Mute"><span id="audio-mute-icon">${this.muted?'🔇':'🔊'}</span></button><div class="audio-vol-wrap"><input type="range" id="audio-vol-slider" class="audio-vol-slider" min="0" max="1" step="0.05" value="${this.volume}" oninput="PixelAudio.setVolume(parseFloat(this.value))" title="Volume"></div><div class="audio-ambient-btns"><button class="audio-ambient-btn" id="amb-hum-btn" onclick="PixelAudio._ambCl('hum',this)" title="CRT Hum"><span>📺</span></button><button class="audio-ambient-btn" id="amb-rain-btn" onclick="PixelAudio._ambCl('rain',this)" title="Rain Ambience"><span>🌧</span></button></div>`;
+    document.body.appendChild(p);
+    // Hook functions
+    const self=this;
+    const wrap=(name,fn)=>{const o=window[name];if(typeof o==='function')window[name]=function(...a){return fn.call(this,o,...a);};};
+    wrap('toggleTimer',function(orig){const was=window.isRunning;orig.call(this);self.play(was?'timerPause':'timerStart');});
+    wrap('resetTimer',function(orig){orig.call(this);self.play('timerPause');});
+    wrap('handleComplete',function(orig){const wf=window.isFocus;orig.call(this);self.play(wf?'timerComplete':'breakStart');});
+    wrap('addXP',function(orig,xp){orig.call(this,xp);self.play('xpGain');});
+    wrap('triggerLevelUp',function(orig,...a){orig.apply(this,a);self.play('levelUp');});
+    wrap('exportSave',function(orig){orig.call(this);self.play('saveSuccess');});
+    wrap('showApp',function(orig){orig.call(this);self.play('loadSuccess');});
+    wrap('ccConfirm',function(orig){const n=(document.getElementById('cc-name')||{}).value||'';if(!n.trim()){self.play('error');orig.call(this);return;}orig.call(this);self.play('characterConfirm');});
+    wrap('runBootSequence',function(orig,data){self.play('enterWorld',0);setTimeout(()=>self.play('enterWorld',1),1000);setTimeout(()=>self.play('enterWorld',2),4000);orig.call(this,data);});
+    wrap('goalSetSelectedHours',function(orig){orig.call(this);self.play('calendarTick');});
+    wrap('showCCHint',function(orig,msg){orig.call(this,msg);self.play('error');});
+    wrap('applyCustomTimer',function(orig){const h=parseInt((document.getElementById('hr-slider')||{}).value||0),m=parseInt((document.getElementById('min-slider')||{}).value||0);if(h*3600+m*60<60)self.play('error');orig.call(this);});
+    // Button click sound
+    document.addEventListener('click',function(e){const t=e.target.closest('button,.ls-btn,.cc-option,.tab-btn,[onclick]');if(!t||t.closest('#audio-panel'))return;if(['pomo-btn','cc-confirm-btn','load-drop'].includes(t.id||''))return;self.play('click');},true);
+    // Hover sounds on key nav elements
+    document.querySelectorAll('.nav-tab,.topbar-tab,#ctab-week,#ctab-30,#ctab-all,.ls-btn').forEach(el=>el.addEventListener('mouseenter',()=>self.play('hover')));
+    document.addEventListener('mouseover',function(e){if(e.target.closest('.goal-day:not(.empty)'))self.play('hover');});
+  },
+  _ambCl(type,btn){const on=this.toggleAmbient(type);document.querySelectorAll('.audio-ambient-btn').forEach(b=>{if(b!==btn)b.classList.remove('active');});btn.classList.toggle('active',on);}
+};
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',()=>PixelAudio.init());}else{setTimeout(()=>PixelAudio.init(),50);}
+})();
+</script>
+</body>
+</html>
